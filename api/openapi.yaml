@@ -1,0 +1,803 @@
+openapi: 3.0.3
+info:
+  title: Shipster API
+  version: 0.1.0
+  description: |
+    Milestone 1 HTTP contract for the Shipster universe.
+    Behavior is defined in docs/rules.md. This document defines how a bot
+    observes that universe and requests actions.
+
+    Authenticated requests send `Authorization: Bearer <token>`.
+    Registration is the only unauthenticated operation.
+servers:
+  - url: http://localhost:8080
+    description: Local development
+tags:
+  - name: Agents
+  - name: Universe
+  - name: Fleet
+  - name: Actions
+security:
+  - bearerAuth: []
+paths:
+  /register:
+    post:
+      tags: [Agents]
+      security: []
+      operationId: registerAgent
+      summary: Register an agent
+      description: |
+        Creates an agent, a token, 1,000 credits, and one small ship docked
+        at SOL-STATION with an empty hold and 50 hydrogen in the tank.
+        The token is returned only in this response.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Agent created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /my/agent:
+    get:
+      tags: [Agents]
+      operationId: getMyAgent
+      summary: Get the authenticated agent
+      responses:
+        "200":
+          description: Agent details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /systems:
+    get:
+      tags: [Universe]
+      operationId: listSystems
+      summary: List star systems
+      responses:
+        "200":
+          description: All systems
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/System"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /systems/{system}:
+    get:
+      tags: [Universe]
+      operationId: getSystem
+      summary: Get one star system
+      parameters:
+        - $ref: "#/components/parameters/SystemSymbol"
+      responses:
+        "200":
+          description: System details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/System"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /systems/{system}/waypoints:
+    get:
+      tags: [Universe]
+      operationId: listWaypoints
+      summary: List waypoints in a system
+      parameters:
+        - $ref: "#/components/parameters/SystemSymbol"
+      responses:
+        "200":
+          description: Waypoints in the system
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Waypoint"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /systems/{system}/waypoints/{waypoint}:
+    get:
+      tags: [Universe]
+      operationId: getWaypoint
+      summary: Get one waypoint
+      parameters:
+        - $ref: "#/components/parameters/SystemSymbol"
+        - $ref: "#/components/parameters/WaypointSymbol"
+      responses:
+        "200":
+          description: Waypoint details, including mine-site stock when the waypoint is mineable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Waypoint"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /systems/{system}/waypoints/{waypoint}/market:
+    get:
+      tags: [Universe]
+      operationId: getMarket
+      summary: Get a station market
+      description: |
+        Public market view. The ship does not need to be at the station to read prices.
+        Buying and selling still require the ship to be idle at that station.
+      parameters:
+        - $ref: "#/components/parameters/SystemSymbol"
+        - $ref: "#/components/parameters/WaypointSymbol"
+      responses:
+        "200":
+          description: Market stock and prices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Market"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /my/ships:
+    get:
+      tags: [Fleet]
+      operationId: listMyShips
+      summary: List the agent's ships
+      description: |
+        Returns each ship's current state. Finished trips and extracts are
+        already reflected, whether or not the ships were read earlier.
+      responses:
+        "200":
+          description: Ships owned by the agent
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ship"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /my/ships/{ship}:
+    get:
+      tags: [Fleet]
+      operationId: getMyShip
+      summary: Get one of the agent's ships
+      description: |
+        Returns the ship's current state. If a trip or extract has finished,
+        the ship is already IDLE at the destination or mining site.
+      parameters:
+        - $ref: "#/components/parameters/ShipSymbol"
+      responses:
+        "200":
+          description: Ship details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ship"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /my/ships/{ship}/navigate:
+    post:
+      tags: [Actions]
+      operationId: navigateShip
+      summary: Navigate to a waypoint in the same system
+      description: |
+        In-system travel costs no hydrogen. Duration is local distance divided
+        by cruise speed. The destination must be in the ship's current system.
+      parameters:
+        - $ref: "#/components/parameters/ShipSymbol"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NavigateRequest"
+      responses:
+        "200":
+          description: Ship is in transit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ship"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /my/ships/{ship}/jump:
+    post:
+      tags: [Actions]
+      operationId: jumpShip
+      summary: Jump to another system
+      description: |
+        The ship must be idle at a jump gate. The destination may be any other
+        system. Hydrogen cost is the ceiling of the 3D distance between
+        systems. The jump is refused unless the tank can pay in full. Arrival
+        is at the destination system's gate.
+      parameters:
+        - $ref: "#/components/parameters/ShipSymbol"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JumpRequest"
+      responses:
+        "200":
+          description: Ship is in transit to the destination gate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ship"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /my/ships/{ship}/extract:
+    post:
+      tags: [Actions]
+      operationId: extractResources
+      summary: Extract one good at the current mine site
+      description: |
+        The ship must be idle at a planet or asteroid field. The named good
+        must be one the site yields. One extract takes 15 seconds and yields
+        up to 5 units, limited by free hold space and site stock.
+      parameters:
+        - $ref: "#/components/parameters/ShipSymbol"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExtractRequest"
+      responses:
+        "200":
+          description: Ship is extracting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ship"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /my/ships/{ship}/transfer:
+    post:
+      tags: [Actions]
+      operationId: transferHydrogen
+      summary: Move hydrogen from cargo hold to fuel tank
+      description: |
+        The ship must be idle. Transfer is allowed at any waypoint.
+        Quantity is limited by cargo hydrogen and free tank space.
+      parameters:
+        - $ref: "#/components/parameters/ShipSymbol"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransferRequest"
+      responses:
+        "200":
+          description: Hydrogen moved into the tank
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ship"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /my/ships/{ship}/purchase:
+    post:
+      tags: [Actions]
+      operationId: purchaseCargo
+      summary: Buy goods at the current station
+      description: |
+        The ship must be idle at a station. Hydrogen purchases enter the cargo
+        hold. Price is the station sell price quoted before the trade.
+      parameters:
+        - $ref: "#/components/parameters/ShipSymbol"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TradeRequest"
+      responses:
+        "200":
+          description: Goods purchased
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TradeResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /my/ships/{ship}/sell:
+    post:
+      tags: [Actions]
+      operationId: sellCargo
+      summary: Sell goods at the current station
+      description: |
+        The ship must be idle at a station. Price is the station buy price
+        quoted before the trade. Stations always have enough credits to pay.
+      parameters:
+        - $ref: "#/components/parameters/ShipSymbol"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TradeRequest"
+      responses:
+        "200":
+          description: Goods sold
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TradeResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: token
+
+  parameters:
+    SystemSymbol:
+      name: system
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/SystemSymbol"
+    WaypointSymbol:
+      name: waypoint
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/WaypointSymbol"
+    ShipSymbol:
+      name: ship
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/ShipSymbol"
+
+  responses:
+    BadRequest:
+      description: Malformed request or invalid field values
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unauthorized:
+      description: Missing or invalid token
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Unknown system, waypoint, ship, or market
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Conflict:
+      description: The request is well-formed, but the rules refuse the action
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [callsign]
+      properties:
+        callsign:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: "^[A-Z0-9_-]+$"
+          example: PHILOSOPHER
+    RegisterResponse:
+      type: object
+      required: [token, agent, ship]
+      properties:
+        token:
+          type: string
+        agent:
+          $ref: "#/components/schemas/Agent"
+        ship:
+          $ref: "#/components/schemas/Ship"
+    Agent:
+      type: object
+      required: [callsign, credits]
+      properties:
+        callsign:
+          type: string
+        credits:
+          type: integer
+          minimum: 0
+    System:
+      type: object
+      required: [symbol, coordinates, waypointSymbols]
+      properties:
+        symbol:
+          $ref: "#/components/schemas/SystemSymbol"
+        coordinates:
+          $ref: "#/components/schemas/Coordinates"
+        waypointSymbols:
+          type: array
+          items:
+            $ref: "#/components/schemas/WaypointSymbol"
+    Waypoint:
+      type: object
+      required:
+        - symbol
+        - system
+        - type
+        - coordinates
+        - capabilities
+      properties:
+        symbol:
+          $ref: "#/components/schemas/WaypointSymbol"
+        system:
+          $ref: "#/components/schemas/SystemSymbol"
+        type:
+          $ref: "#/components/schemas/WaypointType"
+        coordinates:
+          $ref: "#/components/schemas/Coordinates"
+        capabilities:
+          $ref: "#/components/schemas/WaypointCapabilities"
+        population:
+          type: integer
+          nullable: true
+          description: Present for planets and stations. Null otherwise.
+        mineSite:
+          allOf:
+            - $ref: "#/components/schemas/MineSite"
+          nullable: true
+    WaypointCapabilities:
+      type: object
+      required: [mineable, market, jumpGate]
+      properties:
+        mineable:
+          type: boolean
+        market:
+          type: boolean
+        jumpGate:
+          type: boolean
+    MineSite:
+      type: object
+      required: [stocks]
+      properties:
+        stocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/MineStock"
+    MineStock:
+      type: object
+      required: [good, current, max]
+      properties:
+        good:
+          $ref: "#/components/schemas/Good"
+        current:
+          type: integer
+          minimum: 0
+        max:
+          type: integer
+          minimum: 0
+    Market:
+      type: object
+      required: [waypoint, goods]
+      properties:
+        waypoint:
+          $ref: "#/components/schemas/WaypointSymbol"
+        goods:
+          type: array
+          items:
+            $ref: "#/components/schemas/MarketGood"
+    MarketGood:
+      type: object
+      required: [good, stock, buyPrice, sellPrice]
+      properties:
+        good:
+          $ref: "#/components/schemas/Good"
+        stock:
+          type: integer
+          minimum: 0
+        buyPrice:
+          type: integer
+          minimum: 1
+          description: Credits the station pays an agent per unit.
+        sellPrice:
+          type: integer
+          minimum: 1
+          description: Credits an agent pays the station per unit.
+    Ship:
+      type: object
+      required:
+        - symbol
+        - class
+        - status
+        - holdCapacity
+        - tankCapacity
+        - cruiseSpeed
+        - tankHydrogen
+        - cargo
+        - location
+      properties:
+        symbol:
+          $ref: "#/components/schemas/ShipSymbol"
+        class:
+          $ref: "#/components/schemas/ShipClass"
+        status:
+          $ref: "#/components/schemas/ShipStatus"
+        holdCapacity:
+          type: integer
+        tankCapacity:
+          type: integer
+        cruiseSpeed:
+          type: integer
+          description: Distance units per minute.
+        tankHydrogen:
+          type: integer
+          minimum: 0
+        cargo:
+          type: array
+          items:
+            $ref: "#/components/schemas/CargoItem"
+        location:
+          $ref: "#/components/schemas/ShipLocation"
+        transit:
+          allOf:
+            - $ref: "#/components/schemas/Transit"
+          nullable: true
+        extraction:
+          allOf:
+            - $ref: "#/components/schemas/Extraction"
+          nullable: true
+    ShipLocation:
+      type: object
+      required: [system, waypoint]
+      properties:
+        system:
+          $ref: "#/components/schemas/SystemSymbol"
+        waypoint:
+          $ref: "#/components/schemas/WaypointSymbol"
+          description: Current waypoint when idle or extracting. Origin waypoint while in transit.
+    Transit:
+      type: object
+      required: [origin, destination, departureTime, arrivalTime]
+      properties:
+        origin:
+          $ref: "#/components/schemas/WaypointSymbol"
+        destination:
+          $ref: "#/components/schemas/WaypointSymbol"
+        departureTime:
+          type: string
+          format: date-time
+        arrivalTime:
+          type: string
+          format: date-time
+    Extraction:
+      type: object
+      required: [good, completesAt]
+      properties:
+        good:
+          $ref: "#/components/schemas/Good"
+        completesAt:
+          type: string
+          format: date-time
+    CargoItem:
+      type: object
+      required: [good, quantity]
+      properties:
+        good:
+          $ref: "#/components/schemas/Good"
+        quantity:
+          type: integer
+          minimum: 1
+    NavigateRequest:
+      type: object
+      required: [waypoint]
+      properties:
+        waypoint:
+          $ref: "#/components/schemas/WaypointSymbol"
+    JumpRequest:
+      type: object
+      required: [system]
+      properties:
+        system:
+          $ref: "#/components/schemas/SystemSymbol"
+    ExtractRequest:
+      type: object
+      required: [good]
+      properties:
+        good:
+          $ref: "#/components/schemas/Good"
+    TransferRequest:
+      type: object
+      required: [quantity]
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+    TradeRequest:
+      type: object
+      required: [good, quantity]
+      properties:
+        good:
+          $ref: "#/components/schemas/Good"
+        quantity:
+          type: integer
+          minimum: 1
+    TradeResponse:
+      type: object
+      required: [agent, ship, market, trade]
+      properties:
+        agent:
+          $ref: "#/components/schemas/Agent"
+        ship:
+          $ref: "#/components/schemas/Ship"
+        market:
+          $ref: "#/components/schemas/Market"
+        trade:
+          $ref: "#/components/schemas/Trade"
+    Trade:
+      type: object
+      required: [good, quantity, pricePerUnit, total]
+      properties:
+        good:
+          $ref: "#/components/schemas/Good"
+        quantity:
+          type: integer
+        pricePerUnit:
+          type: integer
+        total:
+          type: integer
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: "#/components/schemas/Error"
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          $ref: "#/components/schemas/ErrorCode"
+        message:
+          type: string
+    ErrorCode:
+      type: string
+      enum:
+        - INVALID_REQUEST
+        - UNAUTHORIZED
+        - NOT_FOUND
+        - CALLSIGN_TAKEN
+        - SHIP_NOT_IDLE
+        - DESTINATION_NOT_IN_SYSTEM
+        - NOT_AT_JUMP_GATE
+        - INSUFFICIENT_FUEL
+        - NOT_MINEABLE
+        - GOOD_NOT_YIELDED
+        - HOLD_FULL
+        - SITE_EMPTY
+        - NOT_A_MARKET
+        - SHIP_NOT_AT_STATION
+        - INSUFFICIENT_CARGO
+        - INSUFFICIENT_CREDITS
+        - INSUFFICIENT_STOCK
+        - INSUFFICIENT_TANK_SPACE
+        - NO_CARGO_HYDROGEN
+    SystemSymbol:
+      type: string
+      enum: [SOL, PROXIMA, SIRIUS]
+    WaypointSymbol:
+      type: string
+      enum:
+        - SOL-GATE
+        - SOL-STATION
+        - EARTH
+        - SOL-BELT
+        - PROXIMA-GATE
+        - PROXIMA-B
+        - PROXIMA-BELT
+        - SIRIUS-GATE
+        - SIRIUS-STATION
+        - SIRIUS-B
+        - SIRIUS-BELT
+    ShipSymbol:
+      type: string
+      example: PHILOSOPHER-1
+    ShipClass:
+      type: string
+      enum: [SMALL, MEDIUM, LARGE]
+    ShipStatus:
+      type: string
+      enum: [IDLE, IN_TRANSIT, EXTRACTING]
+    WaypointType:
+      type: string
+      enum: [PLANET, ASTEROID_FIELD, STATION, JUMP_GATE]
+    Good:
+      type: string
+      enum: [HYDROGEN, IRON_ORE, METAL, FOOD]
+    Coordinates:
+      type: object
+      required: [x, y, z]
+      properties:
+        x:
+          type: number
+        y:
+          type: number
+        z:
+          type: number

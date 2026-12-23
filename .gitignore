@@ -1,0 +1,26 @@
+# Maven
+target/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Local data and secrets
+*.db
+*.db-shm
+*.db-wal
+.env
+
+# Logs and OS files
+*.log
+.DS_Store
+
+concept.md
+AGENTS.md
+notes
+
+docs/stories/
