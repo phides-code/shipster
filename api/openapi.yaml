@@ -463,7 +463,7 @@ components:
         callsign:
           type: string
           minLength: 3
-          maxLength: 32
+          maxLength: 12
           pattern: "^[A-Z0-9_-]+$"
           example: PHILOSOPHER
     RegisterResponse:

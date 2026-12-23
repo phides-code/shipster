@@ -115,6 +115,14 @@ The starting ship has:
 
 Each agent sees and commands only its own ships and credits. Markets, waypoints, and the universe clock are shared.
 
+### Registration and ownership
+
+- **R1.** A callsign is 3 to 12 characters: uppercase letters, digits, `_`, and `-`.
+- **R2.** An agent's first ship is named `<callsign>-1`.
+- **R3.** The token is shown once, at registration, and is required to read or command your own agent and ships. A lost token can't be recovered, but an admin can replace it.
+- **R4.** Another agent's ship is reported as not found, exactly like a ship that doesn't exist.
+- **R5.** Agents, tokens, credits, and ships survive a server restart.
+
 ## 4. Ships
 
 A ship belongs to one agent. It has:
