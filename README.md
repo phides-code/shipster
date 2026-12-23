@@ -6,7 +6,7 @@ Bots mine asteroid fields and planets, haul goods between star systems, and trad
 
 ## Status
 
-Early development. The universe map is modelled and tested. The HTTP server does not exist yet, so there is nothing to play.
+Early development. The server starts and loads the universe map, but only the health check responds. There is nothing to play yet.
 
 Milestone 1 is a playable API: registration, travel, jumps, mining, trading, and an economy that moves once a minute.
 
@@ -19,6 +19,18 @@ Milestone 1 is a playable API: registration, travel, jumps, mining, trading, and
 
 ```bash
 mvn test
+```
+
+## Run
+
+```bash
+mvn compile exec:java
+```
+
+The server listens on port 8080. Check it with:
+
+```bash
+curl http://localhost:8080/health
 ```
 
 ## Documentation
@@ -49,6 +61,7 @@ npx @redocly/cli build-docs api/openapi.yaml -o target/api.html
 ```text
 api/                             OpenAPI contract
 docs/                            Rules and domain sketch
+src/main/java/shipster/api/      HTTP server
 src/main/java/shipster/domain/   Game model, free of HTTP and SQL
-src/test/java/shipster/domain/   Tests for the game model
+src/test/java/shipster/          Tests, in matching packages
 ```

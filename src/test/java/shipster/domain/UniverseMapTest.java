@@ -49,6 +49,32 @@ class UniverseMapTest {
     }
 
     @Test
+    void proximaWaypointsHaveTheTypesAndLocalCoordinatesFromTheRules() {
+        StarSystem proxima = universe.system("PROXIMA");
+
+        assertWaypoint(proxima, "PROXIMA-GATE", WaypointType.JUMP_GATE, new Coordinates(0, 0, 0));
+        assertWaypoint(proxima, "PROXIMA-B", WaypointType.PLANET, new Coordinates(0, 2, 0));
+        assertWaypoint(proxima, "PROXIMA-BELT", WaypointType.ASTEROID_FIELD, new Coordinates(2, 2, 0));
+    }
+
+    @Test
+    void siriusWaypointsHaveTheTypesAndLocalCoordinatesFromTheRules() {
+        StarSystem sirius = universe.system("SIRIUS");
+
+        assertWaypoint(sirius, "SIRIUS-GATE", WaypointType.JUMP_GATE, new Coordinates(0, 0, 0));
+        assertWaypoint(sirius, "SIRIUS-STATION", WaypointType.STATION, new Coordinates(2, 0, 0));
+        assertWaypoint(sirius, "SIRIUS-B", WaypointType.PLANET, new Coordinates(0, 2, 0));
+        assertWaypoint(sirius, "SIRIUS-BELT", WaypointType.ASTEROID_FIELD, new Coordinates(2, 2, 0));
+    }
+
+    private static void assertWaypoint(
+            StarSystem system, String symbol, WaypointType type, Coordinates coordinates) {
+        Waypoint waypoint = system.waypoint(symbol);
+        assertEquals(type, waypoint.type(), symbol);
+        assertEquals(coordinates, waypoint.coordinates(), symbol);
+    }
+
+    @Test
     void earthIsAPopulatedPlanetWithNoMarket() {
         Waypoint earth = universe.system("SOL").waypoint("EARTH");
 
