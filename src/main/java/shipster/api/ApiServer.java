@@ -1,18 +1,25 @@
 package shipster.api;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
+import java.util.List;
+import shipster.domain.Agent;
+import shipster.domain.Ship;
 import shipster.domain.Universe;
 
 public final class ApiServer {
 
     private final Universe universe;
+    private final AgentTokens tokens;
     private final Javalin http;
 
     public ApiServer(Universe universe) {
         this.universe = universe;
+        this.tokens = new AgentTokens();
         this.http = Javalin.create(config -> config.showJavalinBanner = false);
         http.get("/health", this::health);
+        http.post("/register", this::register);
     }
 
     /** Port 0 binds any free port; {@link #port()} reports the one chosen. */
@@ -32,6 +39,58 @@ public final class ApiServer {
         context.json(new HealthResponse("UP", universe.systemSymbols().size()));
     }
 
+    private void register(Context context) {
+        RegisterRequest request = context.bodyAsClass(RegisterRequest.class);
+        Agent agent = universe.register(request.callsign());
+        String token = tokens.issue(agent.callsign());
+        context.status(201).json(new RegisterResponse(
+                token,
+                new AgentResponse(agent.callsign(), agent.credits()),
+                shipResponse(agent.ships().getFirst())));
+    }
+
+    private ShipResponse shipResponse(Ship ship) {
+        return new ShipResponse(
+                ship.symbol(),
+                ship.shipClass().name(),
+                ship.status().name(),
+                ship.holdCapacity(),
+                ship.tankCapacity(),
+                ship.cruiseSpeed(),
+                ship.tankHydrogen(),
+                List.of(),
+                new LocationResponse(
+                        universe.systemOf(ship.location().symbol()),
+                        ship.location().symbol()));
+    }
+
     private record HealthResponse(String status, int systems) {
+    }
+
+    private record RegisterRequest(String callsign) {
+    }
+
+    private record RegisterResponse(String token, AgentResponse agent, ShipResponse ship) {
+    }
+
+    private record AgentResponse(String callsign, int credits) {
+    }
+
+    private record ShipResponse(
+            String symbol,
+            @JsonProperty("class") String shipClass,
+            String status,
+            int holdCapacity,
+            int tankCapacity,
+            int cruiseSpeed,
+            int tankHydrogen,
+            List<CargoItemResponse> cargo,
+            LocationResponse location) {
+    }
+
+    private record CargoItemResponse(String good, int quantity) {
+    }
+
+    private record LocationResponse(String system, String waypoint) {
     }
 }

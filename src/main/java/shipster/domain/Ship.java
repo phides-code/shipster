@@ -59,4 +59,16 @@ public final class Ship {
     public int tankHydrogen() {
         return tankHydrogen;
     }
+
+    public int holdCapacity() {
+        return shipClass.holdCapacity();
+    }
+
+    public int tankCapacity() {
+        return shipClass.tankCapacity();
+    }
+
+    public int cruiseSpeed() {
+        return shipClass.cruiseSpeed();
+    }
 }

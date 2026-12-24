@@ -62,6 +62,15 @@ public final class Universe {
         return Set.copyOf(systems.keySet());
     }
 
+    public String systemOf(String waypointSymbol) {
+        for (StarSystem system : systems.values()) {
+            if (system.hasWaypoint(waypointSymbol)) {
+                return system.symbol();
+            }
+        }
+        throw new IllegalArgumentException("Unknown waypoint: " + waypointSymbol);
+    }
+
     public StarSystem system(String symbol) {
         StarSystem system = systems.get(symbol);
         if (system == null) {

@@ -32,6 +32,10 @@ public final class StarSystem {
         return Set.copyOf(waypoints.keySet());
     }
 
+    public boolean hasWaypoint(String symbol) {
+        return waypoints.containsKey(symbol);
+    }
+
     public Waypoint waypoint(String symbol) {
         Waypoint waypoint = waypoints.get(symbol);
         if (waypoint == null) {
