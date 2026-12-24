@@ -8,13 +8,25 @@ import java.util.Set;
 
 public final class Universe {
 
+    private static final String STARTING_SYSTEM = "SOL";
+    private static final String STARTING_STATION = "SOL-STATION";
+
     private final Map<String, StarSystem> systems;
+    private final Map<String, Agent> agents = new LinkedHashMap<>();
 
     public Universe(Collection<StarSystem> systems) {
         this.systems = new LinkedHashMap<>();
         for (StarSystem system : systems) {
             this.systems.put(system.symbol(), system);
         }
+    }
+
+    public Agent register(String callsign) {
+        Waypoint station = system(STARTING_SYSTEM).waypoint(STARTING_STATION);
+        Ship ship = Ship.starter(callsign, station);
+        Agent agent = Agent.starter(callsign, ship);
+        agents.put(callsign, agent);
+        return agent;
     }
 
     public static Universe milestoneOne() {

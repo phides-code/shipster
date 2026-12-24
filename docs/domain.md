@@ -73,7 +73,7 @@ A market does not know about ships. The purchase operation checks presence, hold
 
 ### Agent
 
-Callsign, token identity, credits, and owned ship symbols.
+Callsign, token identity, credits, and the ships it owns.
 
 - `debit(credits)` and `credit(credits)` refuse a negative balance
 - Registration starts at 1,000 credits
