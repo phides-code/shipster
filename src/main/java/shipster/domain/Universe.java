@@ -22,10 +22,21 @@ public final class Universe {
     }
 
     public Agent register(String callsign) {
+        if (agents.containsKey(callsign)) {
+            throw new CallsignTakenException(callsign);
+        }
         Waypoint station = system(STARTING_SYSTEM).waypoint(STARTING_STATION);
         Ship ship = Ship.starter(callsign, station);
         Agent agent = Agent.starter(callsign, ship);
         agents.put(callsign, agent);
+        return agent;
+    }
+
+    public Agent agent(String callsign) {
+        Agent agent = agents.get(callsign);
+        if (agent == null) {
+            throw new IllegalArgumentException("Unknown agent: " + callsign);
+        }
         return agent;
     }
 

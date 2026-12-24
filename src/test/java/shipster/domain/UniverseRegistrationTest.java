@@ -1,6 +1,8 @@
 package shipster.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -24,5 +26,18 @@ class UniverseRegistrationTest {
         assertEquals("SOL-STATION", ship.location().symbol());
         assertTrue(ship.cargo().isEmpty());
         assertEquals(50, ship.tankHydrogen());
+    }
+
+    @Test
+    void duplicateCallsignIsRefusedAndTheFirstAgentIsKept() {
+        Universe universe = Universe.milestoneOne();
+        Agent first = universe.register("PHILOSOPHER");
+
+        assertThrows(CallsignTakenException.class, () -> universe.register("PHILOSOPHER"));
+
+        Agent kept = universe.agent("PHILOSOPHER");
+        assertSame(first, kept);
+        assertEquals(1_000, kept.credits());
+        assertEquals("PHILOSOPHER-1", kept.ships().getFirst().symbol());
     }
 }
