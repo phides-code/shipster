@@ -43,11 +43,21 @@ public final class ApiServer {
     }
 
     private void register(Context context) {
-        RegisterRequest request = context.bodyAsClass(RegisterRequest.class);
+        RegisterRequest request;
+        try {
+            request = context.bodyAsClass(RegisterRequest.class);
+        } catch (Exception exception) {
+            if (exception instanceof RuntimeException runtimeException) {
+                throw runtimeException;
+            }
+            // Javalin throws Jackson parse failures without declaring them.
+            refuseInvalidRequest(context, "Registration request could not be read");
+            return;
+        }
         if (!isValidCallsign(request.callsign())) {
-            context.status(400).json(new ErrorResponse(new ApiError(
-                    "INVALID_REQUEST",
-                    "Callsign must be 3 to 12 characters: uppercase letters, digits, _ and -")));
+            refuseInvalidRequest(
+                    context,
+                    "Callsign must be 3 to 12 characters: uppercase letters, digits, _ and -");
             return;
         }
         Agent agent = universe.register(request.callsign());
@@ -59,7 +69,11 @@ public final class ApiServer {
     }
 
     private static boolean isValidCallsign(String callsign) {
-        return CALLSIGN.matcher(callsign).matches();
+        return callsign != null && CALLSIGN.matcher(callsign).matches();
+    }
+
+    private static void refuseInvalidRequest(Context context, String message) {
+        context.status(400).json(new ErrorResponse(new ApiError("INVALID_REQUEST", message)));
     }
 
     private ShipResponse shipResponse(Ship ship) {

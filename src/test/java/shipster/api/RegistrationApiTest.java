@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import shipster.domain.Universe;
 
 class RegistrationApiTest {
@@ -74,11 +75,29 @@ class RegistrationApiTest {
     void callsignMustMatchTheFormat(String callsign, int expectedStatus) throws Exception {
         HttpResponse<String> response = postRegister("{\"callsign\":\"" + callsign + "\"}");
 
-        assertEquals(expectedStatus, response.statusCode());
         if (expectedStatus == 400) {
-            JsonNode error = JSON.readTree(response.body()).path("error");
-            assertEquals("INVALID_REQUEST", error.path("code").asText());
+            assertInvalidRequest(response);
+            return;
         }
+        assertEquals(expectedStatus, response.statusCode());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{",
+            "",
+            "{}"
+    })
+    void unreadableRegistrationIsRefused(String body) throws Exception {
+        HttpResponse<String> response = postRegister(body);
+
+        assertInvalidRequest(response);
+    }
+
+    private static void assertInvalidRequest(HttpResponse<String> response) throws Exception {
+        assertEquals(400, response.statusCode());
+        JsonNode error = JSON.readTree(response.body()).path("error");
+        assertEquals("INVALID_REQUEST", error.path("code").asText());
     }
 
     private HttpResponse<String> postRegister(String body) throws Exception {
