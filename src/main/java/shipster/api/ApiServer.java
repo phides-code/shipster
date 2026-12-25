@@ -4,11 +4,14 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
 import java.util.List;
+import java.util.regex.Pattern;
 import shipster.domain.Agent;
 import shipster.domain.Ship;
 import shipster.domain.Universe;
 
 public final class ApiServer {
+
+    private static final Pattern CALLSIGN = Pattern.compile("^[A-Z0-9_-]{3,12}$");
 
     private final Universe universe;
     private final AgentTokens tokens;
@@ -41,12 +44,22 @@ public final class ApiServer {
 
     private void register(Context context) {
         RegisterRequest request = context.bodyAsClass(RegisterRequest.class);
+        if (!isValidCallsign(request.callsign())) {
+            context.status(400).json(new ErrorResponse(new ApiError(
+                    "INVALID_REQUEST",
+                    "Callsign must be 3 to 12 characters: uppercase letters, digits, _ and -")));
+            return;
+        }
         Agent agent = universe.register(request.callsign());
         String token = tokens.issue(agent.callsign());
         context.status(201).json(new RegisterResponse(
                 token,
                 new AgentResponse(agent.callsign(), agent.credits()),
                 shipResponse(agent.ships().getFirst())));
+    }
+
+    private static boolean isValidCallsign(String callsign) {
+        return CALLSIGN.matcher(callsign).matches();
     }
 
     private ShipResponse shipResponse(Ship ship) {
@@ -92,5 +105,11 @@ public final class ApiServer {
     }
 
     private record LocationResponse(String system, String waypoint) {
+    }
+
+    private record ErrorResponse(ApiError error) {
+    }
+
+    private record ApiError(String code, String message) {
     }
 }

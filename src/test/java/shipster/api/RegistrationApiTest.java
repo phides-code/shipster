@@ -13,6 +13,8 @@ import java.net.http.HttpResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import shipster.domain.Universe;
 
 class RegistrationApiTest {
@@ -58,6 +60,25 @@ class RegistrationApiTest {
         assertEquals(0, ship.path("cargo").size());
         assertEquals("SOL", ship.path("location").path("system").asText());
         assertEquals("SOL-STATION", ship.path("location").path("waypoint").asText());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "AB, 400",
+            "ABCDEFGHIJKLM, 400",
+            "ABC, 201",
+            "ABCDEFGHIJKL, 201",
+            "philosopher, 400",
+            "PHI LOSOPHER, 400"
+    })
+    void callsignMustMatchTheFormat(String callsign, int expectedStatus) throws Exception {
+        HttpResponse<String> response = postRegister("{\"callsign\":\"" + callsign + "\"}");
+
+        assertEquals(expectedStatus, response.statusCode());
+        if (expectedStatus == 400) {
+            JsonNode error = JSON.readTree(response.body()).path("error");
+            assertEquals("INVALID_REQUEST", error.path("code").asText());
+        }
     }
 
     private HttpResponse<String> postRegister(String body) throws Exception {
