@@ -13,6 +13,7 @@ import shipster.domain.Universe;
 public final class ApiServer {
 
     private static final Pattern CALLSIGN = Pattern.compile("^[A-Z0-9_-]{3,12}$");
+    private static final String BEARER_PREFIX = "Bearer ";
 
     private final Universe universe;
     private final AgentTokens tokens;
@@ -24,6 +25,7 @@ public final class ApiServer {
         this.http = Javalin.create(config -> config.showJavalinBanner = false);
         http.get("/health", this::health);
         http.post("/register", this::register);
+        http.get("/my/agent", this::myAgent);
     }
 
     /** Port 0 binds any free port; {@link #port()} reports the one chosen. */
@@ -75,6 +77,15 @@ public final class ApiServer {
                 token,
                 new AgentResponse(agent.callsign(), agent.credits()),
                 shipResponse(agent.ships().getFirst())));
+    }
+
+    private void myAgent(Context context) {
+        Agent agent = universe.agent(tokens.callsign(bearerToken(context)));
+        context.json(new AgentResponse(agent.callsign(), agent.credits()));
+    }
+
+    private static String bearerToken(Context context) {
+        return context.header("Authorization").substring(BEARER_PREFIX.length());
     }
 
     private static boolean isValidCallsign(String callsign) {

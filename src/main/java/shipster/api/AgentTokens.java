@@ -19,4 +19,8 @@ public final class AgentTokens {
         callsignsByToken.put(token, callsign);
         return token;
     }
+
+    public String callsign(String token) {
+        return callsignsByToken.get(token);
+    }
 }
