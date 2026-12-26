@@ -14,6 +14,7 @@ public final class ApiServer {
 
     private static final Pattern CALLSIGN = Pattern.compile("^[A-Z0-9_-]{3,12}$");
     private static final String BEARER_PREFIX = "Bearer ";
+    private static final String AUTHENTICATED_CALLSIGN = "authenticatedCallsign";
 
     private final Universe universe;
     private final AgentTokens tokens;
@@ -25,6 +26,7 @@ public final class ApiServer {
         this.http = Javalin.create(config -> config.showJavalinBanner = false);
         http.get("/health", this::health);
         http.post("/register", this::register);
+        http.before("/my/*", this::requireAuthenticatedAgent);
         http.get("/my/agent", this::myAgent);
     }
 
@@ -79,13 +81,27 @@ public final class ApiServer {
                 shipResponse(agent.ships().getFirst())));
     }
 
-    private void myAgent(Context context) {
-        Agent agent = universe.agent(tokens.callsign(bearerToken(context)));
-        context.json(new AgentResponse(agent.callsign(), agent.credits()));
+    private void requireAuthenticatedAgent(Context context) {
+        String callsign = callsignFromBearerToken(context);
+        if (callsign == null) {
+            refuse(context, 401, "UNAUTHORIZED", "A valid token is required");
+            context.skipRemainingHandlers();
+            return;
+        }
+        context.attribute(AUTHENTICATED_CALLSIGN, callsign);
     }
 
-    private static String bearerToken(Context context) {
-        return context.header("Authorization").substring(BEARER_PREFIX.length());
+    private String callsignFromBearerToken(Context context) {
+        String authorization = context.header("Authorization");
+        if (authorization == null || !authorization.startsWith(BEARER_PREFIX)) {
+            return null;
+        }
+        return tokens.callsign(authorization.substring(BEARER_PREFIX.length()));
+    }
+
+    private void myAgent(Context context) {
+        Agent agent = universe.agent(context.attribute(AUTHENTICATED_CALLSIGN));
+        context.json(new AgentResponse(agent.callsign(), agent.credits()));
     }
 
     private static boolean isValidCallsign(String callsign) {
