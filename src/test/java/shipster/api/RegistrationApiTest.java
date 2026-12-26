@@ -76,7 +76,7 @@ class RegistrationApiTest {
         HttpResponse<String> response = postRegister("{\"callsign\":\"" + callsign + "\"}");
 
         if (expectedStatus == 400) {
-            assertInvalidRequest(response);
+            assertError(response, 400, "INVALID_REQUEST");
             return;
         }
         assertEquals(expectedStatus, response.statusCode());
@@ -91,13 +91,24 @@ class RegistrationApiTest {
     void unreadableRegistrationIsRefused(String body) throws Exception {
         HttpResponse<String> response = postRegister(body);
 
-        assertInvalidRequest(response);
+        assertError(response, 400, "INVALID_REQUEST");
     }
 
-    private static void assertInvalidRequest(HttpResponse<String> response) throws Exception {
-        assertEquals(400, response.statusCode());
+    @Test
+    void duplicateCallsignReturnsConflict() throws Exception {
+        HttpResponse<String> first = postRegister("{\"callsign\":\"PHILOSOPHER\"}");
+        assertEquals(201, first.statusCode());
+
+        HttpResponse<String> response = postRegister("{\"callsign\":\"PHILOSOPHER\"}");
+
+        assertError(response, 409, "CALLSIGN_TAKEN");
+    }
+
+    private static void assertError(HttpResponse<String> response, int status, String code)
+            throws Exception {
+        assertEquals(status, response.statusCode());
         JsonNode error = JSON.readTree(response.body()).path("error");
-        assertEquals("INVALID_REQUEST", error.path("code").asText());
+        assertEquals(code, error.path("code").asText());
     }
 
     private HttpResponse<String> postRegister(String body) throws Exception {

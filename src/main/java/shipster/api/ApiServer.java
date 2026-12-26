@@ -6,6 +6,7 @@ import io.javalin.http.Context;
 import java.util.List;
 import java.util.regex.Pattern;
 import shipster.domain.Agent;
+import shipster.domain.CallsignTakenException;
 import shipster.domain.Ship;
 import shipster.domain.Universe;
 
@@ -51,16 +52,24 @@ public final class ApiServer {
                 throw runtimeException;
             }
             // Javalin throws Jackson parse failures without declaring them.
-            refuseInvalidRequest(context, "Registration request could not be read");
+            refuse(context, 400, "INVALID_REQUEST", "Registration request could not be read");
             return;
         }
         if (!isValidCallsign(request.callsign())) {
-            refuseInvalidRequest(
+            refuse(
                     context,
+                    400,
+                    "INVALID_REQUEST",
                     "Callsign must be 3 to 12 characters: uppercase letters, digits, _ and -");
             return;
         }
-        Agent agent = universe.register(request.callsign());
+        Agent agent;
+        try {
+            agent = universe.register(request.callsign());
+        } catch (CallsignTakenException exception) {
+            refuse(context, 409, "CALLSIGN_TAKEN", "Callsign is already taken");
+            return;
+        }
         String token = tokens.issue(agent.callsign());
         context.status(201).json(new RegisterResponse(
                 token,
@@ -72,8 +81,8 @@ public final class ApiServer {
         return callsign != null && CALLSIGN.matcher(callsign).matches();
     }
 
-    private static void refuseInvalidRequest(Context context, String message) {
-        context.status(400).json(new ErrorResponse(new ApiError("INVALID_REQUEST", message)));
+    private static void refuse(Context context, int status, String code, String message) {
+        context.status(status).json(new ErrorResponse(new ApiError(code, message)));
     }
 
     private ShipResponse shipResponse(Ship ship) {
