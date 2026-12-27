@@ -29,6 +29,7 @@ public final class ApiServer {
         http.before("/my/*", this::requireAuthenticatedAgent);
         http.get("/my/agent", this::myAgent);
         http.get("/my/ships", this::myShips);
+        http.get("/my/ships/{ship}", this::myShip);
     }
 
     /** Port 0 binds any free port; {@link #port()} reports the one chosen. */
@@ -108,6 +109,17 @@ public final class ApiServer {
     private void myShips(Context context) {
         Agent agent = authenticatedAgent(context);
         context.json(agent.ships().stream().map(this::shipResponse).toList());
+    }
+
+    private void myShip(Context context) {
+        Agent agent = authenticatedAgent(context);
+        String symbol = context.pathParam("ship");
+        for (Ship ship : agent.ships()) {
+            if (ship.symbol().equals(symbol)) {
+                context.json(shipResponse(ship));
+                return;
+            }
+        }
     }
 
     private Agent authenticatedAgent(Context context) {

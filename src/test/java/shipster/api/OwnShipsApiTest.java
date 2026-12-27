@@ -41,6 +41,16 @@ class OwnShipsApiTest {
         assertOnlyStarterShip(getMyShips(skepticToken), "SKEPTIC-1");
     }
 
+    @Test
+    void readsOneOfTheCallersShips() throws Exception {
+        String token = register("PHILOSOPHER");
+
+        HttpResponse<String> response = getMyShip(token, "PHILOSOPHER-1");
+
+        assertEquals(200, response.statusCode());
+        assertStarterShip(JSON.readTree(response.body()), "PHILOSOPHER-1");
+    }
+
     private String register(String callsign) throws Exception {
         HttpResponse<String> response = postRegister("{\"callsign\":\"" + callsign + "\"}");
         assertEquals(201, response.statusCode());
@@ -48,7 +58,15 @@ class OwnShipsApiTest {
     }
 
     private HttpResponse<String> getMyShips(String token) throws Exception {
-        URI uri = URI.create("http://localhost:" + server.port() + "/my/ships");
+        return get("/my/ships", token);
+    }
+
+    private HttpResponse<String> getMyShip(String token, String ship) throws Exception {
+        return get("/my/ships/" + ship, token);
+    }
+
+    private HttpResponse<String> get(String path, String token) throws Exception {
+        URI uri = URI.create("http://localhost:" + server.port() + path);
         HttpRequest request = HttpRequest.newBuilder(uri)
                 .header("Authorization", "Bearer " + token)
                 .GET()
