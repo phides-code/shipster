@@ -28,6 +28,7 @@ public final class ApiServer {
         http.post("/register", this::register);
         http.before("/my/*", this::requireAuthenticatedAgent);
         http.get("/my/agent", this::myAgent);
+        http.get("/my/ships", this::myShips);
     }
 
     /** Port 0 binds any free port; {@link #port()} reports the one chosen. */
@@ -100,8 +101,17 @@ public final class ApiServer {
     }
 
     private void myAgent(Context context) {
-        Agent agent = universe.agent(context.attribute(AUTHENTICATED_CALLSIGN));
+        Agent agent = authenticatedAgent(context);
         context.json(new AgentResponse(agent.callsign(), agent.credits()));
+    }
+
+    private void myShips(Context context) {
+        Agent agent = authenticatedAgent(context);
+        context.json(agent.ships().stream().map(this::shipResponse).toList());
+    }
+
+    private Agent authenticatedAgent(Context context) {
+        return universe.agent(context.attribute(AUTHENTICATED_CALLSIGN));
     }
 
     private static boolean isValidCallsign(String callsign) {
