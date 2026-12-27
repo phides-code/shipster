@@ -51,6 +51,19 @@ class OwnShipsApiTest {
         assertStarterShip(JSON.readTree(response.body()), "PHILOSOPHER-1");
     }
 
+    @Test
+    void anotherAgentsShipLooksLikeAnUnknownShip() throws Exception {
+        String philosopherToken = register("PHILOSOPHER");
+        register("SKEPTIC");
+
+        HttpResponse<String> otherAgentsShip = getMyShip(philosopherToken, "SKEPTIC-1");
+        HttpResponse<String> unknownShip = getMyShip(philosopherToken, "NO-SUCH-SHIP");
+
+        assertNotFound(otherAgentsShip);
+        assertNotFound(unknownShip);
+        assertEquals(unknownShip.body(), otherAgentsShip.body());
+    }
+
     private String register(String callsign) throws Exception {
         HttpResponse<String> response = postRegister("{\"callsign\":\"" + callsign + "\"}");
         assertEquals(201, response.statusCode());
@@ -81,6 +94,12 @@ class OwnShipsApiTest {
         assertTrue(ships.isArray());
         assertEquals(1, ships.size());
         assertStarterShip(ships.get(0), symbol);
+    }
+
+    private static void assertNotFound(HttpResponse<String> response) throws Exception {
+        assertEquals(404, response.statusCode());
+        JsonNode error = JSON.readTree(response.body()).path("error");
+        assertEquals("NOT_FOUND", error.path("code").asText());
     }
 
     private static void assertStarterShip(JsonNode ship, String symbol) {

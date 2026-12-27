@@ -120,6 +120,7 @@ public final class ApiServer {
                 return;
             }
         }
+        refuse(context, 404, "NOT_FOUND", "Ship not found");
     }
 
     private Agent authenticatedAgent(Context context) {
