@@ -13,6 +13,7 @@ public final class Universe {
 
     private final Map<String, StarSystem> systems;
     private final Map<String, Agent> agents = new LinkedHashMap<>();
+    private final Object agentsLock = new Object();
 
     public Universe(Collection<StarSystem> systems) {
         this.systems = new LinkedHashMap<>();
@@ -22,22 +23,26 @@ public final class Universe {
     }
 
     public Agent register(String callsign) {
-        if (agents.containsKey(callsign)) {
-            throw new CallsignTakenException(callsign);
+        synchronized (agentsLock) {
+            if (agents.containsKey(callsign)) {
+                throw new CallsignTakenException(callsign);
+            }
+            Waypoint station = system(STARTING_SYSTEM).waypoint(STARTING_STATION);
+            Ship ship = Ship.starter(callsign, station);
+            Agent agent = Agent.starter(callsign, ship);
+            agents.put(callsign, agent);
+            return agent;
         }
-        Waypoint station = system(STARTING_SYSTEM).waypoint(STARTING_STATION);
-        Ship ship = Ship.starter(callsign, station);
-        Agent agent = Agent.starter(callsign, ship);
-        agents.put(callsign, agent);
-        return agent;
     }
 
     public Agent agent(String callsign) {
-        Agent agent = agents.get(callsign);
-        if (agent == null) {
-            throw new IllegalArgumentException("Unknown agent: " + callsign);
+        synchronized (agentsLock) {
+            Agent agent = agents.get(callsign);
+            if (agent == null) {
+                throw new IllegalArgumentException("Unknown agent: " + callsign);
+            }
+            return agent;
         }
-        return agent;
     }
 
     public static Universe milestoneOne() {
