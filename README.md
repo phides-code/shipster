@@ -6,7 +6,7 @@ Bots mine asteroid fields and planets, haul goods between star systems, and trad
 
 ## Status
 
-Early development. The server starts and loads the universe map, but only the health check responds. There is nothing to play yet.
+Early development. The server loads the universe map and supports agent registration. A registered agent can use its token to read its own credits and ships. Agents are kept in memory and are lost when the server stops. Travel, mining, and trading are not built yet.
 
 Milestone 1 is a playable API: registration, travel, jumps, mining, trading, and an economy that moves once a minute.
 
