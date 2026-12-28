@@ -1,9 +1,12 @@
 package shipster.api;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import shipster.domain.Agent;
 import shipster.domain.CallsignTakenException;
@@ -15,6 +18,7 @@ public final class ApiServer {
     private static final Pattern CALLSIGN = Pattern.compile("^[A-Z0-9_-]{3,12}$");
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String AUTHENTICATED_CALLSIGN = "authenticatedCallsign";
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     private final Universe universe;
     private final AgentTokens tokens;
@@ -50,18 +54,13 @@ public final class ApiServer {
     }
 
     private void register(Context context) {
-        RegisterRequest request;
-        try {
-            request = context.bodyAsClass(RegisterRequest.class);
-        } catch (Exception exception) {
-            if (exception instanceof RuntimeException runtimeException) {
-                throw runtimeException;
-            }
-            // Javalin throws Jackson parse failures without declaring them.
+        Optional<RegisterRequest> request = readRegisterRequest(context.body());
+        if (request.isEmpty()) {
             refuse(context, 400, "INVALID_REQUEST", "Registration request could not be read");
             return;
         }
-        if (!isValidCallsign(request.callsign())) {
+        String callsign = request.get().callsign();
+        if (!isValidCallsign(callsign)) {
             refuse(
                     context,
                     400,
@@ -71,7 +70,7 @@ public final class ApiServer {
         }
         Agent agent;
         try {
-            agent = universe.register(request.callsign());
+            agent = universe.register(callsign);
         } catch (CallsignTakenException exception) {
             refuse(context, 409, "CALLSIGN_TAKEN", "Callsign is already taken");
             return;
@@ -81,6 +80,14 @@ public final class ApiServer {
                 token,
                 new AgentResponse(agent.callsign(), agent.credits()),
                 shipResponse(agent.ships().getFirst())));
+    }
+
+    private static Optional<RegisterRequest> readRegisterRequest(String body) {
+        try {
+            return Optional.ofNullable(JSON.readValue(body, RegisterRequest.class));
+        } catch (JsonProcessingException exception) {
+            return Optional.empty();
+        }
     }
 
     private void requireAuthenticatedAgent(Context context) {

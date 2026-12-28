@@ -86,7 +86,8 @@ class RegistrationApiTest {
     @ValueSource(strings = {
             "{",
             "",
-            "{}"
+            "{}",
+            "null"
     })
     void unreadableRegistrationIsRefused(String body) throws Exception {
         HttpResponse<String> response = postRegister(body);
