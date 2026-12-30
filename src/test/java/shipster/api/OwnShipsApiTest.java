@@ -1,6 +1,7 @@
 package shipster.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -73,6 +74,7 @@ class OwnShipsApiTest {
         assertEquals(404, response.statusCode());
         JsonNode error = JSON.readTree(response.body()).path("error");
         assertEquals("NOT_FOUND", error.path("code").asText());
+        assertFalse(error.path("message").asText().isBlank());
     }
 
     private static void assertStarterShip(JsonNode ship, String symbol) {

@@ -98,5 +98,6 @@ class RegistrationApiTest {
         assertEquals(status, response.statusCode());
         JsonNode error = JSON.readTree(response.body()).path("error");
         assertEquals(code, error.path("code").asText());
+        assertFalse(error.path("message").asText().isBlank());
     }
 }

@@ -73,6 +73,7 @@ class AuthenticationApiTest {
         assertEquals(401, response.statusCode());
         JsonNode error = JSON.readTree(response.body()).path("error");
         assertEquals("UNAUTHORIZED", error.path("code").asText());
+        assertFalse(error.path("message").asText().isBlank());
     }
 
     private static void assertTokenAbsent(HttpResponse<String> response, String token) {
