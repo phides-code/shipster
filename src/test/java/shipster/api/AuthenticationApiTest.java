@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class AuthenticationApiTest {
 
@@ -36,6 +37,14 @@ class AuthenticationApiTest {
 
         assertAgent(client.get("/my/agent", "Bearer " + philosopherToken), "PHILOSOPHER");
         assertAgent(client.get("/my/agent", "Bearer " + skepticToken), "SKEPTIC");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"bearer", "BEARER"})
+    void bearerSchemeIsAcceptedRegardlessOfCase(String scheme) throws Exception {
+        String token = client.register("PHILOSOPHER");
+
+        assertAgent(client.get("/my/agent", scheme + " " + token), "PHILOSOPHER");
     }
 
     @ParameterizedTest

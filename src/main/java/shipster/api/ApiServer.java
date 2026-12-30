@@ -109,10 +109,14 @@ public final class ApiServer {
 
     private String callsignFromBearerToken(Context context) {
         String authorization = context.header("Authorization");
-        if (authorization == null || !authorization.startsWith(BEARER_PREFIX)) {
+        if (authorization == null || !startsWithBearerScheme(authorization)) {
             return null;
         }
         return tokens.callsign(authorization.substring(BEARER_PREFIX.length()));
+    }
+
+    private static boolean startsWithBearerScheme(String authorization) {
+        return authorization.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length());
     }
 
     private void myAgent(Context context) {
