@@ -6,38 +6,32 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import shipster.domain.Universe;
 
 class RegistrationApiTest {
 
-    private static final int ANY_FREE_PORT = 0;
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    private ApiServer server;
+    private ApiTestClient client;
 
     @BeforeEach
-    void startServer() {
-        server = new ApiServer(Universe.milestoneOne());
-        server.start(ANY_FREE_PORT);
+    void startClient() {
+        client = new ApiTestClient();
     }
 
     @AfterEach
-    void stopServer() {
-        server.stop();
+    void stopClient() {
+        client.stop();
     }
 
     @Test
     void registeringReturnsATokenTheAgentAndItsShip() throws Exception {
-        HttpResponse<String> response = postRegister("{\"callsign\":\"PHILOSOPHER\"}");
+        HttpResponse<String> response = client.postRegister("{\"callsign\":\"PHILOSOPHER\"}");
 
         assertEquals(201, response.statusCode());
 
@@ -64,7 +58,7 @@ class RegistrationApiTest {
 
     @Test
     void invalidCallsignReturnsBadRequest() throws Exception {
-        HttpResponse<String> response = postRegister("{\"callsign\":\"AB\"}");
+        HttpResponse<String> response = client.postRegister("{\"callsign\":\"AB\"}");
 
         assertError(response, 400, "INVALID_REQUEST");
     }
@@ -77,17 +71,17 @@ class RegistrationApiTest {
             "null"
     })
     void unreadableRegistrationIsRefused(String body) throws Exception {
-        HttpResponse<String> response = postRegister(body);
+        HttpResponse<String> response = client.postRegister(body);
 
         assertError(response, 400, "INVALID_REQUEST");
     }
 
     @Test
     void duplicateCallsignReturnsConflict() throws Exception {
-        HttpResponse<String> first = postRegister("{\"callsign\":\"PHILOSOPHER\"}");
+        HttpResponse<String> first = client.postRegister("{\"callsign\":\"PHILOSOPHER\"}");
         assertEquals(201, first.statusCode());
 
-        HttpResponse<String> response = postRegister("{\"callsign\":\"PHILOSOPHER\"}");
+        HttpResponse<String> response = client.postRegister("{\"callsign\":\"PHILOSOPHER\"}");
 
         assertError(response, 409, "CALLSIGN_TAKEN");
     }
@@ -97,14 +91,5 @@ class RegistrationApiTest {
         assertEquals(status, response.statusCode());
         JsonNode error = JSON.readTree(response.body()).path("error");
         assertEquals(code, error.path("code").asText());
-    }
-
-    private HttpResponse<String> postRegister(String body) throws Exception {
-        URI uri = URI.create("http://localhost:" + server.port() + "/register");
-        HttpRequest request = HttpRequest.newBuilder(uri)
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body))
-                .build();
-        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
     }
 }

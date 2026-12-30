@@ -5,47 +5,41 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import shipster.domain.Universe;
 
 class OwnShipsApiTest {
 
-    private static final int ANY_FREE_PORT = 0;
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    private ApiServer server;
+    private ApiTestClient client;
 
     @BeforeEach
-    void startServer() {
-        server = new ApiServer(Universe.milestoneOne());
-        server.start(ANY_FREE_PORT);
+    void startClient() {
+        client = new ApiTestClient();
     }
 
     @AfterEach
-    void stopServer() {
-        server.stop();
+    void stopClient() {
+        client.stop();
     }
 
     @Test
     void listsOnlyTheCallersShips() throws Exception {
-        String philosopherToken = register("PHILOSOPHER");
-        String skepticToken = register("SKEPTIC");
+        String philosopherToken = client.register("PHILOSOPHER");
+        String skepticToken = client.register("SKEPTIC");
 
-        assertOnlyStarterShip(getMyShips(philosopherToken), "PHILOSOPHER-1");
-        assertOnlyStarterShip(getMyShips(skepticToken), "SKEPTIC-1");
+        assertOnlyStarterShip(client.get("/my/ships", "Bearer " + philosopherToken), "PHILOSOPHER-1");
+        assertOnlyStarterShip(client.get("/my/ships", "Bearer " + skepticToken), "SKEPTIC-1");
     }
 
     @Test
     void readsOneOfTheCallersShips() throws Exception {
-        String token = register("PHILOSOPHER");
+        String token = client.register("PHILOSOPHER");
 
-        HttpResponse<String> response = getMyShip(token, "PHILOSOPHER-1");
+        HttpResponse<String> response = client.get("/my/ships/PHILOSOPHER-1", "Bearer " + token);
 
         assertEquals(200, response.statusCode());
         assertStarterShip(JSON.readTree(response.body()), "PHILOSOPHER-1");
@@ -53,38 +47,17 @@ class OwnShipsApiTest {
 
     @Test
     void anotherAgentsShipLooksLikeAnUnknownShip() throws Exception {
-        String philosopherToken = register("PHILOSOPHER");
-        register("SKEPTIC");
+        String philosopherToken = client.register("PHILOSOPHER");
+        client.register("SKEPTIC");
 
-        HttpResponse<String> otherAgentsShip = getMyShip(philosopherToken, "SKEPTIC-1");
-        HttpResponse<String> unknownShip = getMyShip(philosopherToken, "NO-SUCH-SHIP");
+        HttpResponse<String> otherAgentsShip =
+                client.get("/my/ships/SKEPTIC-1", "Bearer " + philosopherToken);
+        HttpResponse<String> unknownShip =
+                client.get("/my/ships/NO-SUCH-SHIP", "Bearer " + philosopherToken);
 
         assertNotFound(otherAgentsShip);
         assertNotFound(unknownShip);
         assertEquals(unknownShip.body(), otherAgentsShip.body());
-    }
-
-    private String register(String callsign) throws Exception {
-        HttpResponse<String> response = postRegister("{\"callsign\":\"" + callsign + "\"}");
-        assertEquals(201, response.statusCode());
-        return JSON.readTree(response.body()).path("token").asText();
-    }
-
-    private HttpResponse<String> getMyShips(String token) throws Exception {
-        return get("/my/ships", token);
-    }
-
-    private HttpResponse<String> getMyShip(String token, String ship) throws Exception {
-        return get("/my/ships/" + ship, token);
-    }
-
-    private HttpResponse<String> get(String path, String token) throws Exception {
-        URI uri = URI.create("http://localhost:" + server.port() + path);
-        HttpRequest request = HttpRequest.newBuilder(uri)
-                .header("Authorization", "Bearer " + token)
-                .GET()
-                .build();
-        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     private static void assertOnlyStarterShip(HttpResponse<String> response, String symbol)
@@ -114,14 +87,5 @@ class OwnShipsApiTest {
         assertEquals(0, ship.path("cargo").size());
         assertEquals("SOL", ship.path("location").path("system").asText());
         assertEquals("SOL-STATION", ship.path("location").path("waypoint").asText());
-    }
-
-    private HttpResponse<String> postRegister(String body) throws Exception {
-        URI uri = URI.create("http://localhost:" + server.port() + "/register");
-        HttpRequest request = HttpRequest.newBuilder(uri)
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body))
-                .build();
-        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
     }
 }
