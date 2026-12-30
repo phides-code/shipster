@@ -47,6 +47,8 @@ class UniverseRegistrationTest {
             return;
         }
         assertThrows(InvalidCallsignException.class, () -> universe.register(callsign));
+        assertThrows(IllegalArgumentException.class, () -> universe.agent(callsign));
+        assertEquals("PHILOSOPHER", universe.register("PHILOSOPHER").callsign());
     }
 
     static Stream<Arguments> callsigns() {
