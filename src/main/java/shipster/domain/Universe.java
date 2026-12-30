@@ -5,11 +5,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public final class Universe {
 
     private static final String STARTING_SYSTEM = "SOL";
     private static final String STARTING_STATION = "SOL-STATION";
+    private static final Pattern CALLSIGN = Pattern.compile("^[A-Z0-9_-]{3,12}$");
 
     private final Map<String, StarSystem> systems;
     private final Map<String, Agent> agents = new LinkedHashMap<>();
@@ -23,6 +25,9 @@ public final class Universe {
     }
 
     public Agent register(String callsign) {
+        if (callsign == null || !CALLSIGN.matcher(callsign).matches()) {
+            throw new InvalidCallsignException(callsign);
+        }
         synchronized (agentsLock) {
             if (agents.containsKey(callsign)) {
                 throw new CallsignTakenException(callsign);

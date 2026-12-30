@@ -10,7 +10,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class UniverseRegistrationTest {
 
@@ -31,6 +35,30 @@ class UniverseRegistrationTest {
         assertEquals("SOL-STATION", ship.location().symbol());
         assertTrue(ship.cargo().isEmpty());
         assertEquals(50, ship.tankHydrogen());
+    }
+
+    @ParameterizedTest
+    @MethodSource("callsigns")
+    void callsignMustMatchTheFormat(String callsign, boolean accepted) {
+        Universe universe = Universe.milestoneOne();
+
+        if (accepted) {
+            assertEquals(callsign, universe.register(callsign).callsign());
+            return;
+        }
+        assertThrows(InvalidCallsignException.class, () -> universe.register(callsign));
+    }
+
+    static Stream<Arguments> callsigns() {
+        return Stream.of(
+                Arguments.of(null, false),
+                Arguments.of("AB", false),
+                Arguments.of("ABCDEFGHIJKLM", false),
+                Arguments.of("ABC", true),
+                Arguments.of("ABCDEFGHIJKL", true),
+                Arguments.of("philosopher", false),
+                Arguments.of("PHI LOSOPHER", false),
+                Arguments.of("A_1-B", true));
     }
 
     @Test

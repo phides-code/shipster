@@ -7,16 +7,15 @@ import io.javalin.Javalin;
 import io.javalin.http.Context;
 import java.util.List;
 import java.util.Optional;
-import java.util.regex.Pattern;
 import shipster.domain.Agent;
 import shipster.domain.CallsignTakenException;
 import shipster.domain.Cargo;
+import shipster.domain.InvalidCallsignException;
 import shipster.domain.Ship;
 import shipster.domain.Universe;
 
 public final class ApiServer {
 
-    private static final Pattern CALLSIGN = Pattern.compile("^[A-Z0-9_-]{3,12}$");
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String AUTHENTICATED_CALLSIGN = "authenticatedCallsign";
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -60,18 +59,16 @@ public final class ApiServer {
             refuse(context, 400, "INVALID_REQUEST", "Registration request could not be read");
             return;
         }
-        String callsign = request.get().callsign();
-        if (!isValidCallsign(callsign)) {
+        Agent agent;
+        try {
+            agent = universe.register(request.get().callsign());
+        } catch (InvalidCallsignException exception) {
             refuse(
                     context,
                     400,
                     "INVALID_REQUEST",
                     "Callsign must be 3 to 12 characters: uppercase letters, digits, _ and -");
             return;
-        }
-        Agent agent;
-        try {
-            agent = universe.register(callsign);
         } catch (CallsignTakenException exception) {
             refuse(context, 409, "CALLSIGN_TAKEN", "Callsign is already taken");
             return;
@@ -85,7 +82,11 @@ public final class ApiServer {
 
     private static Optional<RegisterRequest> readRegisterRequest(String body) {
         try {
-            return Optional.ofNullable(JSON.readValue(body, RegisterRequest.class));
+            RegisterRequest request = JSON.readValue(body, RegisterRequest.class);
+            if (request == null || request.callsign() == null) {
+                return Optional.empty();
+            }
+            return Optional.of(request);
         } catch (JsonProcessingException exception) {
             return Optional.empty();
         }
@@ -133,10 +134,6 @@ public final class ApiServer {
 
     private Agent authenticatedAgent(Context context) {
         return universe.agent(context.attribute(AUTHENTICATED_CALLSIGN));
-    }
-
-    private static boolean isValidCallsign(String callsign) {
-        return callsign != null && CALLSIGN.matcher(callsign).matches();
     }
 
     private static void refuse(Context context, int status, String code, String message) {
