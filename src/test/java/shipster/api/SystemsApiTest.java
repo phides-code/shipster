@@ -1,6 +1,7 @@
 package shipster.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -8,9 +9,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.http.HttpResponse;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class SystemsApiTest {
 
@@ -48,6 +52,27 @@ class SystemsApiTest {
                 18,
                 0,
                 Set.of("SIRIUS-GATE", "SIRIUS-STATION", "SIRIUS-B", "SIRIUS-BELT"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("mapReads")
+    void missingTokenIsRefused(String path) throws Exception {
+        assertUnauthorized(client.get(path));
+    }
+
+    static Stream<String> mapReads() {
+        return Stream.of(
+                "/systems",
+                "/systems/SOL",
+                "/systems/SOL/waypoints",
+                "/systems/SOL/waypoints/EARTH");
+    }
+
+    private static void assertUnauthorized(HttpResponse<String> response) throws Exception {
+        assertEquals(401, response.statusCode());
+        JsonNode error = JSON.readTree(response.body()).path("error");
+        assertEquals("UNAUTHORIZED", error.path("code").asText());
+        assertFalse(error.path("message").asText().isBlank());
     }
 
     private static void assertSystem(

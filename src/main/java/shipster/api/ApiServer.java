@@ -34,6 +34,8 @@ public final class ApiServer {
         http.get("/health", this::health);
         http.post("/register", this::register);
         http.before("/my/*", this::requireAuthenticatedAgent);
+        http.before("/systems", this::requireAuthenticatedAgent);
+        http.before("/systems/*", this::requireAuthenticatedAgent);
         http.get("/my/agent", this::myAgent);
         http.get("/my/ships", this::myShips);
         http.get("/my/ships/{ship}", this::myShip);
