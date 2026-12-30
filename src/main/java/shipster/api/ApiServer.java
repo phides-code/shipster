@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 import shipster.domain.Agent;
 import shipster.domain.CallsignTakenException;
+import shipster.domain.Cargo;
 import shipster.domain.Ship;
 import shipster.domain.Universe;
 
@@ -142,6 +143,12 @@ public final class ApiServer {
         context.status(status).json(new ErrorResponse(new ApiError(code, message)));
     }
 
+    private static List<CargoItemResponse> cargoResponse(Cargo cargo) {
+        return cargo.unitsByGood().entrySet().stream()
+                .map(entry -> new CargoItemResponse(entry.getKey(), entry.getValue()))
+                .toList();
+    }
+
     private ShipResponse shipResponse(Ship ship) {
         return new ShipResponse(
                 ship.symbol(),
@@ -151,7 +158,7 @@ public final class ApiServer {
                 ship.tankCapacity(),
                 ship.cruiseSpeed(),
                 ship.tankHydrogen(),
-                List.of(),
+                cargoResponse(ship.cargo()),
                 new LocationResponse(
                         universe.systemOf(ship.location().symbol()),
                         ship.location().symbol()));

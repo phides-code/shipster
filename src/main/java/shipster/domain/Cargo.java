@@ -17,4 +17,9 @@ public final class Cargo {
     public boolean isEmpty() {
         return unitsByGood.isEmpty();
     }
+
+    /** Units held of each good. The returned map cannot be changed. */
+    public Map<String, Integer> unitsByGood() {
+        return unitsByGood;
+    }
 }
