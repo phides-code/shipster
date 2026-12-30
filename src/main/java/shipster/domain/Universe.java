@@ -72,6 +72,10 @@ public final class Universe {
         return Set.copyOf(systems.keySet());
     }
 
+    public List<StarSystem> systems() {
+        return List.copyOf(systems.values());
+    }
+
     public String systemOf(String waypointSymbol) {
         for (StarSystem system : systems.values()) {
             if (system.hasWaypoint(waypointSymbol)) {

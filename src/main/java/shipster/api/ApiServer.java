@@ -11,8 +11,10 @@ import java.util.Optional;
 import shipster.domain.Agent;
 import shipster.domain.CallsignTakenException;
 import shipster.domain.Cargo;
+import shipster.domain.Coordinates;
 import shipster.domain.InvalidCallsignException;
 import shipster.domain.Ship;
+import shipster.domain.StarSystem;
 import shipster.domain.Universe;
 
 public final class ApiServer {
@@ -35,6 +37,7 @@ public final class ApiServer {
         http.get("/my/agent", this::myAgent);
         http.get("/my/ships", this::myShips);
         http.get("/my/ships/{ship}", this::myShip);
+        http.get("/systems", this::listSystems);
     }
 
     /** Port 0 binds any free port; {@link #port()} reports the one chosen. */
@@ -139,6 +142,18 @@ public final class ApiServer {
         context.json(shipResponse(ship.get()));
     }
 
+    private void listSystems(Context context) {
+        context.json(universe.systems().stream().map(this::systemResponse).toList());
+    }
+
+    private SystemResponse systemResponse(StarSystem system) {
+        Coordinates coordinates = system.coordinates();
+        return new SystemResponse(
+                system.symbol(),
+                new CoordinatesResponse(coordinates.x(), coordinates.y(), coordinates.z()),
+                List.copyOf(system.waypointSymbols()));
+    }
+
     private Agent authenticatedAgent(Context context) {
         return universe.agent(context.attribute(AUTHENTICATED_CALLSIGN));
     }
@@ -178,6 +193,13 @@ public final class ApiServer {
     }
 
     private record AgentResponse(String callsign, int credits) {
+    }
+
+    private record SystemResponse(
+            String symbol, CoordinatesResponse coordinates, List<String> waypointSymbols) {
+    }
+
+    private record CoordinatesResponse(double x, double y, double z) {
     }
 
     private record ShipResponse(
