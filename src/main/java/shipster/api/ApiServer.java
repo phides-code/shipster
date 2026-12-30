@@ -122,14 +122,12 @@ public final class ApiServer {
 
     private void myShip(Context context) {
         Agent agent = authenticatedAgent(context);
-        String symbol = context.pathParam("ship");
-        for (Ship ship : agent.ships()) {
-            if (ship.symbol().equals(symbol)) {
-                context.json(shipResponse(ship));
-                return;
-            }
+        Optional<Ship> ship = agent.ship(context.pathParam("ship"));
+        if (ship.isEmpty()) {
+            refuse(context, 404, "NOT_FOUND", "Ship not found");
+            return;
         }
-        refuse(context, 404, "NOT_FOUND", "Ship not found");
+        context.json(shipResponse(ship.get()));
     }
 
     private Agent authenticatedAgent(Context context) {

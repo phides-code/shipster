@@ -1,6 +1,7 @@
 package shipster.domain;
 
 import java.util.List;
+import java.util.Optional;
 
 public final class Agent {
 
@@ -30,5 +31,11 @@ public final class Agent {
 
     public List<Ship> ships() {
         return ships;
+    }
+
+    public Optional<Ship> ship(String symbol) {
+        return ships.stream()
+                .filter(ship -> ship.symbol().equals(symbol))
+                .findFirst();
     }
 }
