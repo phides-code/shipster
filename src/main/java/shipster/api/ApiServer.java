@@ -2,6 +2,7 @@ package shipster.api;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
@@ -82,11 +83,15 @@ public final class ApiServer {
 
     private static Optional<RegisterRequest> readRegisterRequest(String body) {
         try {
-            RegisterRequest request = JSON.readValue(body, RegisterRequest.class);
-            if (request == null || request.callsign() == null) {
+            JsonNode root = JSON.readTree(body);
+            if (root == null || !root.isObject()) {
                 return Optional.empty();
             }
-            return Optional.of(request);
+            JsonNode callsign = root.get("callsign");
+            if (callsign == null || !callsign.isTextual()) {
+                return Optional.empty();
+            }
+            return Optional.of(new RegisterRequest(callsign.asText()));
         } catch (JsonProcessingException exception) {
             return Optional.empty();
         }

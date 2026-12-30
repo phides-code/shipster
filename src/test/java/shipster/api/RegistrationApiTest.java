@@ -63,6 +63,13 @@ class RegistrationApiTest {
         assertError(response, 400, "INVALID_REQUEST");
     }
 
+    @Test
+    void nonStringCallsignIsRefused() throws Exception {
+        HttpResponse<String> response = client.postRegister("{\"callsign\":789}");
+
+        assertError(response, 400, "INVALID_REQUEST");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
             "{",
