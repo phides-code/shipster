@@ -1,6 +1,7 @@
 package shipster.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,7 +12,6 @@ import java.net.http.HttpResponse;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -45,20 +45,25 @@ class AuthenticationApiTest {
     }
 
     @ParameterizedTest
-    @MethodSource("invalidAuthorizations")
-    void missingOrInvalidTokenIsRefused(String authorization) throws Exception {
-        HttpResponse<String> response = getMyAgentWithAuthorization(authorization);
+    @MethodSource("myReads")
+    void missingOrInvalidTokenIsRefused(String path) throws Exception {
+        String token = register("PHILOSOPHER");
 
-        assertEquals(401, response.statusCode());
-        JsonNode error = JSON.readTree(response.body()).path("error");
-        assertEquals("UNAUTHORIZED", error.path("code").asText());
+        assertUnauthorized(get(path, null));
+        assertUnauthorized(get(path, "Basic " + token));
+        assertUnauthorized(get(path, "Bearer not-a-real-token"));
     }
 
-    static Stream<Named<String>> invalidAuthorizations() {
-        return Stream.of(
-                Named.of("no header", null),
-                Named.of("wrong scheme", "Basic abc"),
-                Named.of("unknown token", "Bearer not-a-real-token"));
+    @ParameterizedTest
+    @MethodSource("myReads")
+    void tokenIsShownOnlyAtRegistration(String path) throws Exception {
+        String token = register("PHILOSOPHER");
+
+        assertTokenAbsent(get(path, "Bearer " + token), token);
+    }
+
+    static Stream<String> myReads() {
+        return Stream.of("/my/agent", "/my/ships", "/my/ships/PHILOSOPHER-1");
     }
 
     private String register(String callsign) throws Exception {
@@ -68,16 +73,27 @@ class AuthenticationApiTest {
     }
 
     private HttpResponse<String> getMyAgent(String token) throws Exception {
-        return getMyAgentWithAuthorization("Bearer " + token);
+        return get("/my/agent", "Bearer " + token);
     }
 
-    private HttpResponse<String> getMyAgentWithAuthorization(String authorization) throws Exception {
-        URI uri = URI.create("http://localhost:" + server.port() + "/my/agent");
+    private HttpResponse<String> get(String path, String authorization) throws Exception {
+        URI uri = URI.create("http://localhost:" + server.port() + path);
         HttpRequest.Builder request = HttpRequest.newBuilder(uri).GET();
         if (authorization != null) {
             request.header("Authorization", authorization);
         }
         return HttpClient.newHttpClient().send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static void assertUnauthorized(HttpResponse<String> response) throws Exception {
+        assertEquals(401, response.statusCode());
+        JsonNode error = JSON.readTree(response.body()).path("error");
+        assertEquals("UNAUTHORIZED", error.path("code").asText());
+    }
+
+    private static void assertTokenAbsent(HttpResponse<String> response, String token) {
+        assertEquals(200, response.statusCode());
+        assertFalse(response.body().contains(token));
     }
 
     private static void assertAgent(HttpResponse<String> response, String callsign) throws Exception {
