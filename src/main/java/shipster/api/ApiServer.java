@@ -40,6 +40,7 @@ public final class ApiServer {
         http.get("/my/ships", this::myShips);
         http.get("/my/ships/{ship}", this::myShip);
         http.get("/systems", this::listSystems);
+        http.get("/systems/{system}", this::getSystem);
     }
 
     /** Port 0 binds any free port; {@link #port()} reports the one chosen. */
@@ -146,6 +147,10 @@ public final class ApiServer {
 
     private void listSystems(Context context) {
         context.json(universe.systems().stream().map(this::systemResponse).toList());
+    }
+
+    private void getSystem(Context context) {
+        context.json(systemResponse(universe.system(context.pathParam("system"))));
     }
 
     private SystemResponse systemResponse(StarSystem system) {

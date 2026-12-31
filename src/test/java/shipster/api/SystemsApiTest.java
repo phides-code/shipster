@@ -42,16 +42,35 @@ class SystemsApiTest {
         JsonNode systems = JSON.readTree(response.body());
         assertTrue(systems.isArray());
         assertEquals(3, systems.size());
-        assertSystem(systems, "SOL", 0, 0, 0, Set.of("SOL-GATE", "SOL-STATION", "EARTH", "SOL-BELT"));
         assertSystem(
-                systems, "PROXIMA", 10, 0, 0, Set.of("PROXIMA-GATE", "PROXIMA-B", "PROXIMA-BELT"));
+                findSystem(systems, "SOL"),
+                "SOL",
+                0, 0, 0,
+                Set.of("SOL-GATE", "SOL-STATION", "EARTH", "SOL-BELT"));
         assertSystem(
-                systems,
+                findSystem(systems, "PROXIMA"),
+                "PROXIMA",
+                10, 0, 0,
+                Set.of("PROXIMA-GATE", "PROXIMA-B", "PROXIMA-BELT"));
+        assertSystem(
+                findSystem(systems, "SIRIUS"),
                 "SIRIUS",
-                0,
-                18,
-                0,
+                0, 18, 0,
                 Set.of("SIRIUS-GATE", "SIRIUS-STATION", "SIRIUS-B", "SIRIUS-BELT"));
+    }
+
+    @Test
+    void readsOneSystem() throws Exception {
+        String token = client.register("PHILOSOPHER");
+
+        HttpResponse<String> response = client.get("/systems/SOL", "Bearer " + token);
+
+        assertEquals(200, response.statusCode());
+        assertSystem(
+                JSON.readTree(response.body()),
+                "SOL",
+                0, 0, 0,
+                Set.of("SOL-GATE", "SOL-STATION", "EARTH", "SOL-BELT"));
     }
 
     @ParameterizedTest
@@ -76,22 +95,28 @@ class SystemsApiTest {
     }
 
     private static void assertSystem(
-            JsonNode systems,
+            JsonNode system,
             String symbol,
             double x,
             double y,
             double z,
             Set<String> waypointSymbols) {
-        JsonNode system = findSystem(systems, symbol);
+        assertEquals(symbol, system.path("symbol").asText());
         JsonNode coordinates = system.path("coordinates");
-        assertEquals(x, coordinates.path("x").asDouble(), 0.0);
-        assertEquals(y, coordinates.path("y").asDouble(), 0.0);
-        assertEquals(z, coordinates.path("z").asDouble(), 0.0);
+        assertCoordinate(x, coordinates.path("x"));
+        assertCoordinate(y, coordinates.path("y"));
+        assertCoordinate(z, coordinates.path("z"));
         Set<String> listed = new HashSet<>();
         for (JsonNode waypoint : system.path("waypointSymbols")) {
             listed.add(waypoint.asText());
         }
         assertEquals(waypointSymbols, listed);
+    }
+
+    private static void assertCoordinate(double expected, JsonNode coordinate) {
+        // asDouble() reads a missing field as 0, which would hide a missing coordinate.
+        assertTrue(coordinate.isNumber(), "Coordinate is not a number: " + coordinate);
+        assertEquals(expected, coordinate.asDouble());
     }
 
     private static JsonNode findSystem(JsonNode systems, String symbol) {
