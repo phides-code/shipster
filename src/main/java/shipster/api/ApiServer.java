@@ -16,6 +16,7 @@ import shipster.domain.InvalidCallsignException;
 import shipster.domain.Ship;
 import shipster.domain.StarSystem;
 import shipster.domain.Universe;
+import shipster.domain.Waypoint;
 
 public final class ApiServer {
 
@@ -41,6 +42,7 @@ public final class ApiServer {
         http.get("/my/ships/{ship}", this::myShip);
         http.get("/systems", this::listSystems);
         http.get("/systems/{system}", this::getSystem);
+        http.get("/systems/{system}/waypoints", this::listWaypoints);
     }
 
     /** Port 0 binds any free port; {@link #port()} reports the one chosen. */
@@ -158,6 +160,27 @@ public final class ApiServer {
         context.json(systemResponse(system.get()));
     }
 
+    private void listWaypoints(Context context) {
+        Optional<StarSystem> found = universe.findSystem(context.pathParam("system"));
+        if (found.isEmpty()) {
+            refuse(context, 404, "NOT_FOUND", "System not found");
+            return;
+        }
+        StarSystem system = found.get();
+        context.json(system.waypoints().stream()
+                .map(waypoint -> waypointResponse(system, waypoint))
+                .toList());
+    }
+
+    private static WaypointResponse waypointResponse(StarSystem system, Waypoint waypoint) {
+        Coordinates coordinates = waypoint.coordinates();
+        return new WaypointResponse(
+                waypoint.symbol(),
+                system.symbol(),
+                waypoint.type().name(),
+                new CoordinatesResponse(coordinates.x(), coordinates.y(), coordinates.z()));
+    }
+
     private SystemResponse systemResponse(StarSystem system) {
         Coordinates coordinates = system.coordinates();
         return new SystemResponse(
@@ -212,6 +235,10 @@ public final class ApiServer {
     }
 
     private record CoordinatesResponse(double x, double y, double z) {
+    }
+
+    private record WaypointResponse(
+            String symbol, String system, String type, CoordinatesResponse coordinates) {
     }
 
     private record ShipResponse(

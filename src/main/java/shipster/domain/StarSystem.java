@@ -2,6 +2,7 @@ package shipster.domain;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -30,6 +31,10 @@ public final class StarSystem {
 
     public Set<String> waypointSymbols() {
         return Set.copyOf(waypoints.keySet());
+    }
+
+    public List<Waypoint> waypoints() {
+        return List.copyOf(waypoints.values());
     }
 
     public boolean hasWaypoint(String symbol) {

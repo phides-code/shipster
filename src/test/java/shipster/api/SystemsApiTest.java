@@ -74,6 +74,22 @@ class SystemsApiTest {
     }
 
     @Test
+    void listsWaypointsInSol() throws Exception {
+        String token = client.register("PHILOSOPHER");
+
+        HttpResponse<String> response = client.get("/systems/SOL/waypoints", "Bearer " + token);
+
+        assertEquals(200, response.statusCode());
+        JsonNode waypoints = JSON.readTree(response.body());
+        assertTrue(waypoints.isArray());
+        assertEquals(4, waypoints.size());
+        assertWaypoint(waypoints, "SOL-GATE", "JUMP_GATE", 0, 0, 0);
+        assertWaypoint(waypoints, "SOL-STATION", "STATION", 2, 0, 0);
+        assertWaypoint(waypoints, "EARTH", "PLANET", 0, 2, 0);
+        assertWaypoint(waypoints, "SOL-BELT", "ASTEROID_FIELD", 2, 2, 0);
+    }
+
+    @Test
     void unknownSystemIsNotFound() throws Exception {
         String token = client.register("PHILOSOPHER");
 
@@ -133,6 +149,26 @@ class SystemsApiTest {
         // asDouble() reads a missing field as 0, which would hide a missing coordinate.
         assertTrue(coordinate.isNumber(), "Coordinate is not a number: " + coordinate);
         assertEquals(expected, coordinate.asDouble());
+    }
+
+    private static void assertWaypoint(
+            JsonNode waypoints, String symbol, String type, double x, double y, double z) {
+        JsonNode waypoint = findWaypoint(waypoints, symbol);
+        assertEquals("SOL", waypoint.path("system").asText());
+        assertEquals(type, waypoint.path("type").asText());
+        JsonNode coordinates = waypoint.path("coordinates");
+        assertCoordinate(x, coordinates.path("x"));
+        assertCoordinate(y, coordinates.path("y"));
+        assertCoordinate(z, coordinates.path("z"));
+    }
+
+    private static JsonNode findWaypoint(JsonNode waypoints, String symbol) {
+        for (JsonNode waypoint : waypoints) {
+            if (symbol.equals(waypoint.path("symbol").asText())) {
+                return waypoint;
+            }
+        }
+        throw new AssertionError("Waypoint not listed: " + symbol);
     }
 
     private static JsonNode findSystem(JsonNode systems, String symbol) {
