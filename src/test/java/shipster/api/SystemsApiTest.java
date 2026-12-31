@@ -73,6 +73,15 @@ class SystemsApiTest {
                 Set.of("SOL-GATE", "SOL-STATION", "EARTH", "SOL-BELT"));
     }
 
+    @Test
+    void unknownSystemIsNotFound() throws Exception {
+        String token = client.register("PHILOSOPHER");
+
+        HttpResponse<String> response = client.get("/systems/NOPE", "Bearer " + token);
+
+        assertNotFound(response);
+    }
+
     @ParameterizedTest
     @MethodSource("mapReads")
     void missingTokenIsRefused(String path) throws Exception {
@@ -85,6 +94,13 @@ class SystemsApiTest {
                 "/systems/SOL",
                 "/systems/SOL/waypoints",
                 "/systems/SOL/waypoints/EARTH");
+    }
+
+    private static void assertNotFound(HttpResponse<String> response) throws Exception {
+        assertEquals(404, response.statusCode());
+        JsonNode error = JSON.readTree(response.body()).path("error");
+        assertEquals("NOT_FOUND", error.path("code").asText());
+        assertFalse(error.path("message").asText().isBlank());
     }
 
     private static void assertUnauthorized(HttpResponse<String> response) throws Exception {

@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -86,11 +87,12 @@ public final class Universe {
     }
 
     public StarSystem system(String symbol) {
-        StarSystem system = systems.get(symbol);
-        if (system == null) {
-            throw new IllegalArgumentException("Unknown system: " + symbol);
-        }
-        return system;
+        return findSystem(symbol)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown system: " + symbol));
+    }
+
+    public Optional<StarSystem> findSystem(String symbol) {
+        return Optional.ofNullable(systems.get(symbol));
     }
 
     private static StarSystem starSystem(

@@ -150,7 +150,12 @@ public final class ApiServer {
     }
 
     private void getSystem(Context context) {
-        context.json(systemResponse(universe.system(context.pathParam("system"))));
+        Optional<StarSystem> system = universe.findSystem(context.pathParam("system"));
+        if (system.isEmpty()) {
+            refuse(context, 404, "NOT_FOUND", "System not found");
+            return;
+        }
+        context.json(systemResponse(system.get()));
     }
 
     private SystemResponse systemResponse(StarSystem system) {
