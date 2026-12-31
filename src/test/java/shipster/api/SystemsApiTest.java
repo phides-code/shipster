@@ -100,13 +100,20 @@ class SystemsApiTest {
         JsonNode station = JSON.readTree(response.body());
         assertWaypointDetails(station, "SOL-STATION", "STATION", 2, 0, 0);
         assertEquals(1_000, station.path("population").asInt());
-        JsonNode capabilities = station.path("capabilities");
-        assertTrue(capabilities.path("market").isBoolean());
-        assertTrue(capabilities.path("market").asBoolean());
-        assertTrue(capabilities.path("mineable").isBoolean());
-        assertFalse(capabilities.path("mineable").asBoolean());
-        assertTrue(capabilities.path("jumpGate").isBoolean());
-        assertFalse(capabilities.path("jumpGate").asBoolean());
+        assertCapabilities(station, false, true, false);
+    }
+
+    @Test
+    void earthReportsAMineablePlanetWithNoMarket() throws Exception {
+        String token = client.register("PHILOSOPHER");
+
+        HttpResponse<String> response = client.get("/systems/SOL/waypoints/EARTH", "Bearer " + token);
+
+        assertEquals(200, response.statusCode());
+        JsonNode earth = JSON.readTree(response.body());
+        assertWaypointDetails(earth, "EARTH", "PLANET", 0, 2, 0);
+        assertEquals(10_000, earth.path("population").asInt());
+        assertCapabilities(earth, true, false, false);
     }
 
     @Test
@@ -174,6 +181,20 @@ class SystemsApiTest {
     private static void assertWaypoint(
             JsonNode waypoints, String symbol, String type, double x, double y, double z) {
         assertWaypointDetails(findWaypoint(waypoints, symbol), symbol, type, x, y, z);
+    }
+
+    private static void assertCapabilities(
+            JsonNode waypoint, boolean mineable, boolean market, boolean jumpGate) {
+        JsonNode capabilities = waypoint.path("capabilities");
+        assertCapability(mineable, capabilities.path("mineable"));
+        assertCapability(market, capabilities.path("market"));
+        assertCapability(jumpGate, capabilities.path("jumpGate"));
+    }
+
+    private static void assertCapability(boolean expected, JsonNode capability) {
+        // asBoolean() reads a missing field as false, which would hide a missing capability.
+        assertTrue(capability.isBoolean(), "Capability is not a boolean: " + capability);
+        assertEquals(expected, capability.asBoolean());
     }
 
     private static void assertWaypointDetails(
