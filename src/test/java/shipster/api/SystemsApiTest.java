@@ -90,6 +90,26 @@ class SystemsApiTest {
     }
 
     @Test
+    void solStationReportsAMarketAndItsPopulation() throws Exception {
+        String token = client.register("PHILOSOPHER");
+
+        HttpResponse<String> response =
+                client.get("/systems/SOL/waypoints/SOL-STATION", "Bearer " + token);
+
+        assertEquals(200, response.statusCode());
+        JsonNode station = JSON.readTree(response.body());
+        assertWaypointDetails(station, "SOL-STATION", "STATION", 2, 0, 0);
+        assertEquals(1_000, station.path("population").asInt());
+        JsonNode capabilities = station.path("capabilities");
+        assertTrue(capabilities.path("market").isBoolean());
+        assertTrue(capabilities.path("market").asBoolean());
+        assertTrue(capabilities.path("mineable").isBoolean());
+        assertFalse(capabilities.path("mineable").asBoolean());
+        assertTrue(capabilities.path("jumpGate").isBoolean());
+        assertFalse(capabilities.path("jumpGate").asBoolean());
+    }
+
+    @Test
     void unknownSystemIsNotFound() throws Exception {
         String token = client.register("PHILOSOPHER");
 
@@ -153,7 +173,12 @@ class SystemsApiTest {
 
     private static void assertWaypoint(
             JsonNode waypoints, String symbol, String type, double x, double y, double z) {
-        JsonNode waypoint = findWaypoint(waypoints, symbol);
+        assertWaypointDetails(findWaypoint(waypoints, symbol), symbol, type, x, y, z);
+    }
+
+    private static void assertWaypointDetails(
+            JsonNode waypoint, String symbol, String type, double x, double y, double z) {
+        assertEquals(symbol, waypoint.path("symbol").asText());
         assertEquals("SOL", waypoint.path("system").asText());
         assertEquals(type, waypoint.path("type").asText());
         JsonNode coordinates = waypoint.path("coordinates");

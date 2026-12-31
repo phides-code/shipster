@@ -43,6 +43,7 @@ public final class ApiServer {
         http.get("/systems", this::listSystems);
         http.get("/systems/{system}", this::getSystem);
         http.get("/systems/{system}/waypoints", this::listWaypoints);
+        http.get("/systems/{system}/waypoints/{waypoint}", this::getWaypoint);
     }
 
     /** Port 0 binds any free port; {@link #port()} reports the one chosen. */
@@ -172,13 +173,31 @@ public final class ApiServer {
                 .toList());
     }
 
+    private void getWaypoint(Context context) {
+        Optional<StarSystem> found = universe.findSystem(context.pathParam("system"));
+        if (found.isEmpty()) {
+            refuse(context, 404, "NOT_FOUND", "System not found");
+            return;
+        }
+        StarSystem system = found.get();
+        Optional<Waypoint> waypoint = system.findWaypoint(context.pathParam("waypoint"));
+        if (waypoint.isEmpty()) {
+            refuse(context, 404, "NOT_FOUND", "Waypoint not found");
+            return;
+        }
+        context.json(waypointResponse(system, waypoint.get()));
+    }
+
     private static WaypointResponse waypointResponse(StarSystem system, Waypoint waypoint) {
         Coordinates coordinates = waypoint.coordinates();
         return new WaypointResponse(
                 waypoint.symbol(),
                 system.symbol(),
                 waypoint.type().name(),
-                new CoordinatesResponse(coordinates.x(), coordinates.y(), coordinates.z()));
+                new CoordinatesResponse(coordinates.x(), coordinates.y(), coordinates.z()),
+                new WaypointCapabilitiesResponse(
+                        waypoint.mineable(), waypoint.hasMarket(), waypoint.jumpGate()),
+                waypoint.population());
     }
 
     private SystemResponse systemResponse(StarSystem system) {
@@ -238,7 +257,15 @@ public final class ApiServer {
     }
 
     private record WaypointResponse(
-            String symbol, String system, String type, CoordinatesResponse coordinates) {
+            String symbol,
+            String system,
+            String type,
+            CoordinatesResponse coordinates,
+            WaypointCapabilitiesResponse capabilities,
+            int population) {
+    }
+
+    private record WaypointCapabilitiesResponse(boolean mineable, boolean market, boolean jumpGate) {
     }
 
     private record ShipResponse(
