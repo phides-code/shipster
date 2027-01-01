@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SystemsApiTest {
 
@@ -137,6 +138,18 @@ class SystemsApiTest {
         assertEquals(200, stationResponse.statusCode());
         JsonNode station = JSON.readTree(stationResponse.body());
         assertTrue(station.path("mineSite").isNull());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"SOL-BELT", "SOL-GATE"})
+    void unpopulatedWaypointReportsNullPopulation(String waypoint) throws Exception {
+        String token = client.register("PHILOSOPHER");
+
+        HttpResponse<String> response =
+                client.get("/systems/SOL/waypoints/" + waypoint, "Bearer " + token);
+
+        assertEquals(200, response.statusCode());
+        assertTrue(JSON.readTree(response.body()).path("population").isNull());
     }
 
     @Test

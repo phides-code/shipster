@@ -198,8 +198,15 @@ public final class ApiServer {
                 new CoordinatesResponse(coordinates.x(), coordinates.y(), coordinates.z()),
                 new WaypointCapabilitiesResponse(
                         waypoint.mineable(), waypoint.hasMarket(), waypoint.jumpGate()),
-                waypoint.population(),
+                populationResponse(waypoint),
                 waypoint.mineSite().map(ApiServer::mineSiteResponse).orElse(null));
+    }
+
+    private static Integer populationResponse(Waypoint waypoint) {
+        return switch (waypoint.type()) {
+            case PLANET, STATION -> waypoint.population();
+            case ASTEROID_FIELD, JUMP_GATE -> null;
+        };
     }
 
     private static MineSiteResponse mineSiteResponse(MineSite site) {
@@ -270,7 +277,7 @@ public final class ApiServer {
             String type,
             CoordinatesResponse coordinates,
             WaypointCapabilitiesResponse capabilities,
-            int population,
+            Integer population,
             MineSiteResponse mineSite) {
     }
 
