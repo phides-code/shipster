@@ -140,6 +140,14 @@ class SystemsApiTest {
     }
 
     @Test
+    void unknownWaypointIsNotFound() throws Exception {
+        String token = client.register("PHILOSOPHER");
+
+        assertNotFound(client.get("/systems/SOL/waypoints/NO-SUCH-PLACE", "Bearer " + token));
+        assertNotFound(client.get("/systems/PROXIMA/waypoints/EARTH", "Bearer " + token));
+    }
+
+    @Test
     void unknownSystemIsNotFound() throws Exception {
         String token = client.register("PHILOSOPHER");
 
