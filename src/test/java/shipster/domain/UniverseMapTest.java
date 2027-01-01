@@ -104,4 +104,33 @@ class UniverseMapTest {
         assertFalse(belt.hasMarket());
         assertEquals(0, belt.population());
     }
+
+    @Test
+    void mineSitesStartFull() {
+        assertFullSite("SOL", "SOL-BELT", Set.of("IRON_ORE", "HYDROGEN"));
+        assertFullSite("PROXIMA", "PROXIMA-BELT", Set.of("IRON_ORE", "HYDROGEN"));
+        assertFullSite("SIRIUS", "SIRIUS-BELT", Set.of("IRON_ORE", "HYDROGEN"));
+        assertFullSite("SOL", "EARTH", Set.of("HYDROGEN", "FOOD"));
+        assertFullSite("PROXIMA", "PROXIMA-B", Set.of("HYDROGEN", "FOOD"));
+        assertFullSite("SIRIUS", "SIRIUS-B", Set.of("HYDROGEN"));
+
+        assertNoMineSite("SOL", "SOL-STATION");
+        assertNoMineSite("SOL", "SOL-GATE");
+        assertNoMineSite("PROXIMA", "PROXIMA-GATE");
+        assertNoMineSite("SIRIUS", "SIRIUS-STATION");
+        assertNoMineSite("SIRIUS", "SIRIUS-GATE");
+    }
+
+    private void assertFullSite(String system, String waypoint, Set<String> goods) {
+        MineSite site = universe.system(system).waypoint(waypoint).mineSite().orElseThrow();
+        assertEquals(goods, site.goods());
+        for (String good : goods) {
+            assertEquals(200, site.current(good), good);
+            assertEquals(200, site.max(good), good);
+        }
+    }
+
+    private void assertNoMineSite(String system, String waypoint) {
+        assertTrue(universe.system(system).waypoint(waypoint).mineSite().isEmpty());
+    }
 }

@@ -102,6 +102,21 @@ public final class Universe {
 
     private static Waypoint waypoint(
             String symbol, WaypointType type, double x, double y, double z) {
-        return new Waypoint(symbol, type, new Coordinates(x, y, z));
+        return new Waypoint(symbol, type, new Coordinates(x, y, z), initialMineSite(symbol, type));
+    }
+
+    private static MineSite initialMineSite(String symbol, WaypointType type) {
+        return switch (type) {
+            case ASTEROID_FIELD -> MineSite.full(Set.of("IRON_ORE", "HYDROGEN"));
+            case PLANET -> MineSite.full(planetYields(symbol));
+            case STATION, JUMP_GATE -> null;
+        };
+    }
+
+    private static Set<String> planetYields(String symbol) {
+        if (symbol.equals("EARTH") || symbol.equals("PROXIMA-B")) {
+            return Set.of("HYDROGEN", "FOOD");
+        }
+        return Set.of("HYDROGEN");
     }
 }

@@ -1,15 +1,19 @@
 package shipster.domain;
 
+import java.util.Optional;
+
 public final class Waypoint {
 
     private final String symbol;
     private final WaypointType type;
     private final Coordinates coordinates;
+    private final MineSite mineSite;
 
-    public Waypoint(String symbol, WaypointType type, Coordinates coordinates) {
+    public Waypoint(String symbol, WaypointType type, Coordinates coordinates, MineSite mineSite) {
         this.symbol = symbol;
         this.type = type;
         this.coordinates = coordinates;
+        this.mineSite = mineSite;
     }
 
     public String symbol() {
@@ -42,5 +46,9 @@ public final class Waypoint {
 
     public boolean jumpGate() {
         return type == WaypointType.JUMP_GATE;
+    }
+
+    public Optional<MineSite> mineSite() {
+        return Optional.ofNullable(mineSite);
     }
 }
