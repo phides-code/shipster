@@ -117,6 +117,29 @@ class SystemsApiTest {
     }
 
     @Test
+    void solBeltReportsIronOreAndHydrogenStock() throws Exception {
+        String token = client.register("PHILOSOPHER");
+
+        HttpResponse<String> beltResponse =
+                client.get("/systems/SOL/waypoints/SOL-BELT", "Bearer " + token);
+        HttpResponse<String> stationResponse =
+                client.get("/systems/SOL/waypoints/SOL-STATION", "Bearer " + token);
+
+        assertEquals(200, beltResponse.statusCode());
+        JsonNode belt = JSON.readTree(beltResponse.body());
+        assertWaypointDetails(belt, "SOL-BELT", "ASTEROID_FIELD", 2, 2, 0);
+        JsonNode mineSite = belt.path("mineSite");
+        assertTrue(mineSite.isObject());
+        assertStock(mineSite, "IRON_ORE", 200, 200);
+        assertStock(mineSite, "HYDROGEN", 200, 200);
+        assertEquals(2, mineSite.path("stocks").size());
+
+        assertEquals(200, stationResponse.statusCode());
+        JsonNode station = JSON.readTree(stationResponse.body());
+        assertTrue(station.path("mineSite").isNull());
+    }
+
+    @Test
     void unknownSystemIsNotFound() throws Exception {
         String token = client.register("PHILOSOPHER");
 
@@ -195,6 +218,19 @@ class SystemsApiTest {
         // asBoolean() reads a missing field as false, which would hide a missing capability.
         assertTrue(capability.isBoolean(), "Capability is not a boolean: " + capability);
         assertEquals(expected, capability.asBoolean());
+    }
+
+    private static void assertStock(JsonNode mineSite, String good, int current, int max) {
+        for (JsonNode stock : mineSite.path("stocks")) {
+            if (good.equals(stock.path("good").asText())) {
+                assertTrue(stock.path("current").isNumber());
+                assertTrue(stock.path("max").isNumber());
+                assertEquals(current, stock.path("current").asInt());
+                assertEquals(max, stock.path("max").asInt());
+                return;
+            }
+        }
+        throw new AssertionError("Mine site has no stock for " + good);
     }
 
     private static void assertWaypointDetails(

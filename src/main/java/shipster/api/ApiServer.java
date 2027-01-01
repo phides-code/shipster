@@ -13,6 +13,7 @@ import shipster.domain.CallsignTakenException;
 import shipster.domain.Cargo;
 import shipster.domain.Coordinates;
 import shipster.domain.InvalidCallsignException;
+import shipster.domain.MineSite;
 import shipster.domain.Ship;
 import shipster.domain.StarSystem;
 import shipster.domain.Universe;
@@ -197,7 +198,14 @@ public final class ApiServer {
                 new CoordinatesResponse(coordinates.x(), coordinates.y(), coordinates.z()),
                 new WaypointCapabilitiesResponse(
                         waypoint.mineable(), waypoint.hasMarket(), waypoint.jumpGate()),
-                waypoint.population());
+                waypoint.population(),
+                waypoint.mineSite().map(ApiServer::mineSiteResponse).orElse(null));
+    }
+
+    private static MineSiteResponse mineSiteResponse(MineSite site) {
+        return new MineSiteResponse(site.goods().stream()
+                .map(good -> new MineStockResponse(good, site.current(good), site.max(good)))
+                .toList());
     }
 
     private SystemResponse systemResponse(StarSystem system) {
@@ -262,10 +270,17 @@ public final class ApiServer {
             String type,
             CoordinatesResponse coordinates,
             WaypointCapabilitiesResponse capabilities,
-            int population) {
+            int population,
+            MineSiteResponse mineSite) {
     }
 
     private record WaypointCapabilitiesResponse(boolean mineable, boolean market, boolean jumpGate) {
+    }
+
+    private record MineSiteResponse(List<MineStockResponse> stocks) {
+    }
+
+    private record MineStockResponse(String good, int current, int max) {
     }
 
     private record ShipResponse(
