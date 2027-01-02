@@ -1,5 +1,6 @@
 package shipster.domain;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,6 +44,15 @@ public final class Universe {
             store.save(agent);
             agents.put(callsign, agent);
             return agent;
+        }
+    }
+
+    public Ship navigate(String callsign, String shipSymbol, String destination, Instant now) {
+        synchronized (agentsLock) {
+            Agent agent = agent(callsign);
+            Ship departed = agent.ship(shipSymbol).orElseThrow().depart(waypoint(destination), now);
+            agents.put(callsign, agent.withShip(departed));
+            return departed;
         }
     }
 

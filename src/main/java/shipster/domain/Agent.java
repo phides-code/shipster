@@ -25,6 +25,12 @@ public final class Agent {
         return new Agent(callsign, credits, ships);
     }
 
+    Agent withShip(Ship changed) {
+        return new Agent(callsign, credits, ships.stream()
+                .map(ship -> ship.symbol().equals(changed.symbol()) ? changed : ship)
+                .toList());
+    }
+
     public String callsign() {
         return callsign;
     }

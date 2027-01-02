@@ -1,8 +1,13 @@
 package shipster.domain;
 
+import java.time.Instant;
+import java.util.Optional;
+
+/** A ship at one moment. Changes produce a new instance. */
 public final class Ship {
 
     private static final int STARTING_TANK_HYDROGEN = 50;
+    private static final int MILLIS_PER_MINUTE = 60_000;
 
     private final String symbol;
     private final ShipClass shipClass;
@@ -10,6 +15,7 @@ public final class Ship {
     private final Waypoint location;
     private final Cargo cargo;
     private final int tankHydrogen;
+    private final Trip trip;
 
     private Ship(
             String symbol,
@@ -17,13 +23,15 @@ public final class Ship {
             ShipStatus status,
             Waypoint location,
             Cargo cargo,
-            int tankHydrogen) {
+            int tankHydrogen,
+            Trip trip) {
         this.symbol = symbol;
         this.shipClass = shipClass;
         this.status = status;
         this.location = location;
         this.cargo = cargo;
         this.tankHydrogen = tankHydrogen;
+        this.trip = trip;
     }
 
     public static Ship starter(String callsign, Waypoint location) {
@@ -33,7 +41,8 @@ public final class Ship {
                 ShipStatus.IDLE,
                 location,
                 Cargo.empty(),
-                STARTING_TANK_HYDROGEN);
+                STARTING_TANK_HYDROGEN,
+                null);
     }
 
     /** Rebuilds a ship from saved state. Cargo is not saved yet, so the hold is empty. */
@@ -43,7 +52,29 @@ public final class Ship {
             ShipStatus status,
             Waypoint location,
             int tankHydrogen) {
-        return new Ship(symbol, shipClass, status, location, Cargo.empty(), tankHydrogen);
+        return new Ship(symbol, shipClass, status, location, Cargo.empty(), tankHydrogen, null);
+    }
+
+    Ship depart(Waypoint destination, Instant now) {
+        Instant arrival = now.plusMillis(travelMillisTo(destination));
+        Trip departure = new Trip(location, destination, now, arrival);
+        return new Ship(
+                symbol,
+                shipClass,
+                ShipStatus.IN_TRANSIT,
+                location,
+                cargo,
+                tankHydrogen,
+                departure);
+    }
+
+    private long travelMillisTo(Waypoint destination) {
+        double distance = location.coordinates().distanceTo(destination.coordinates());
+        return Math.round(distance / cruiseSpeed() * MILLIS_PER_MINUTE);
+    }
+
+    public Optional<Trip> trip() {
+        return Optional.ofNullable(trip);
     }
 
     public String symbol() {
