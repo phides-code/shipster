@@ -56,6 +56,9 @@ public final class Ship {
     }
 
     Ship depart(Waypoint destination, Instant now) {
+        if (status != ShipStatus.IDLE) {
+            throw new ShipNotIdleException(symbol);
+        }
         Instant arrival = now.plusMillis(travelMillisTo(destination));
         Trip departure = new Trip(location, destination, now, arrival);
         return new Ship(

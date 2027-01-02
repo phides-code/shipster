@@ -1,6 +1,7 @@
 package shipster.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
@@ -51,6 +52,18 @@ class UniverseNavigationTest {
         assertEquals("SOL-GATE", arrived.location().symbol());
         assertTrue(arrived.trip().isEmpty());
         assertEquals(ShipStatus.IN_TRANSIT, shipOf(universe, "SKEPTIC").status());
+    }
+
+    @Test
+    void busyShipCannotNavigate() {
+        Universe universe = Universe.milestoneOne();
+        universe.register("PHILOSOPHER");
+        Ship departed = universe.navigate("PHILOSOPHER", "PHILOSOPHER-1", "EARTH", NOW);
+
+        assertThrows(ShipNotIdleException.class, () -> universe.navigate(
+                "PHILOSOPHER", "PHILOSOPHER-1", "SOL-GATE", NOW.plusSeconds(1)));
+
+        assertEquals(departed.trip(), shipOf(universe, "PHILOSOPHER").trip());
     }
 
     private static Ship shipOf(Universe universe, String callsign) {
