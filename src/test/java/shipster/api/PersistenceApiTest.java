@@ -47,8 +47,7 @@ class PersistenceApiTest {
         JsonNode philosopher = register("PHILOSOPHER");
         JsonNode skeptic = register("SKEPTIC");
 
-        client.stop();
-        client = new ApiTestClient(database);
+        restartServer();
 
         assertReadsRegisteredState(philosopher);
         assertReadsRegisteredState(skeptic);
@@ -65,6 +64,18 @@ class PersistenceApiTest {
         assertFalse(contents.contains(token), "The database file contains the raw token");
     }
 
+    @Test
+    void callsignTakenBeforeRestartIsStillRefused() throws Exception {
+        JsonNode original = register("PHILOSOPHER");
+        restartServer();
+
+        HttpResponse<String> response = client.postRegister("{\"callsign\":\"PHILOSOPHER\"}");
+
+        assertEquals(409, response.statusCode());
+        assertEquals("CALLSIGN_TAKEN", JSON.readTree(response.body()).at("/error/code").asText());
+        assertReadsRegisteredState(original);
+    }
+
     private static String sha256(String token) throws Exception {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         byte[] hash = digest.digest(token.getBytes(StandardCharsets.UTF_8));
@@ -78,6 +89,11 @@ class PersistenceApiTest {
             assertTrue(rows.next());
             return rows.getString("token_hash");
         }
+    }
+
+    private void restartServer() {
+        client.stop();
+        client = new ApiTestClient(database);
     }
 
     private JsonNode register(String callsign) throws Exception {
