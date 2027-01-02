@@ -68,6 +68,15 @@ public final class Ship {
                 departure);
     }
 
+    boolean hasDueTrip(Instant now) {
+        return trip != null && trip.isDue(now);
+    }
+
+    Ship arrive() {
+        return new Ship(
+                symbol, shipClass, ShipStatus.IDLE, trip.destination(), cargo, tankHydrogen, null);
+    }
+
     private long travelMillisTo(Waypoint destination) {
         double distance = location.coordinates().distanceTo(destination.coordinates());
         return Math.round(distance / cruiseSpeed() * MILLIS_PER_MINUTE);

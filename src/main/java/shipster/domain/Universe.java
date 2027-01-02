@@ -51,9 +51,26 @@ public final class Universe {
         synchronized (agentsLock) {
             Agent agent = agent(callsign);
             Ship departed = agent.ship(shipSymbol).orElseThrow().depart(waypoint(destination), now);
-            agents.put(callsign, agent.withShip(departed));
+            replaceShip(callsign, departed);
             return departed;
         }
+    }
+
+    /** Finishes every trip that is due at {@code now}. */
+    public void advance(Instant now) {
+        synchronized (agentsLock) {
+            for (Agent agent : List.copyOf(agents.values())) {
+                for (Ship ship : agent.ships()) {
+                    if (ship.hasDueTrip(now)) {
+                        replaceShip(agent.callsign(), ship.arrive());
+                    }
+                }
+            }
+        }
+    }
+
+    private void replaceShip(String callsign, Ship changed) {
+        agents.put(callsign, agent(callsign).withShip(changed));
     }
 
     public Agent agent(String callsign) {
