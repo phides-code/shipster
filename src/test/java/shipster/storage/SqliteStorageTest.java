@@ -2,8 +2,14 @@ package shipster.storage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -44,5 +50,39 @@ class SqliteStorageTest {
         assertEquals(ShipStatus.EXTRACTING, restoredShip.status());
         assertSame(restored.system("SOL").waypoint("EARTH"), restoredShip.location());
         assertEquals(20, restoredShip.tankHydrogen());
+    }
+
+    @Test
+    void failedSaveLeavesNoRows() throws Exception {
+        Path database = directory.resolve("shipster.db");
+        Agent agent = Universe.milestoneOne().register("PHILOSOPHER");
+
+        try (SqliteStorage storage = new SqliteStorage(database)) {
+            execute(database, """
+                    CREATE TRIGGER fail_token_insert BEFORE INSERT ON token
+                    BEGIN SELECT RAISE(ABORT, 'injected failure'); END""");
+
+            assertThrows(RuntimeException.class, () -> storage.save(agent, "token-hash"));
+        }
+
+        assertEquals(0, countRows(database, "agent"));
+        assertEquals(0, countRows(database, "ship"));
+        assertEquals(0, countRows(database, "token"));
+    }
+
+    private static void execute(Path database, String sql) throws SQLException {
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + database);
+                Statement statement = connection.createStatement()) {
+            statement.execute(sql);
+        }
+    }
+
+    private static int countRows(Path database, String table) throws SQLException {
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + database);
+                Statement statement = connection.createStatement();
+                ResultSet rows = statement.executeQuery("SELECT COUNT(*) FROM " + table)) {
+            rows.next();
+            return rows.getInt(1);
+        }
     }
 }

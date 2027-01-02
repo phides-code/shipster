@@ -36,13 +36,40 @@ public final class SqliteStorage implements SavedAgentSource, RegistrationStore 
     @Override
     public void save(Agent agent, String tokenHash) {
         try {
-            insertAgent(agent);
-            for (Ship ship : agent.ships()) {
-                insertShip(agent.callsign(), ship);
-            }
-            insertTokenHash(agent.callsign(), tokenHash);
+            inTransaction(() -> {
+                insertAgent(agent);
+                for (Ship ship : agent.ships()) {
+                    insertShip(agent.callsign(), ship);
+                }
+                insertTokenHash(agent.callsign(), tokenHash);
+            });
         } catch (SQLException exception) {
             throw new IllegalStateException("Could not save agent " + agent.callsign(), exception);
+        }
+    }
+
+    private void inTransaction(SqlWork work) throws SQLException {
+        execute("BEGIN");
+        try {
+            work.run();
+            execute("COMMIT");
+        } catch (SQLException | RuntimeException exception) {
+            rollback(exception);
+            throw exception;
+        }
+    }
+
+    private void rollback(Exception cause) {
+        try {
+            execute("ROLLBACK");
+        } catch (SQLException exception) {
+            cause.addSuppressed(exception);
+        }
+    }
+
+    private void execute(String sql) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute(sql);
         }
     }
 
@@ -160,5 +187,10 @@ public final class SqliteStorage implements SavedAgentSource, RegistrationStore 
             }
         }
         return ships;
+    }
+
+    @FunctionalInterface
+    private interface SqlWork {
+        void run() throws SQLException;
     }
 }
