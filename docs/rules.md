@@ -296,6 +296,10 @@ Player actions happen between ticks and change stock immediately. The next tick 
 
 No NPC ships act on the tick in milestone 1. If agents do not deliver ore and food, stations run short and prices rise.
 
+### Persistence
+
+- **R6.** Market stock and mine-site stock survive a server restart.
+
 ## 12. What a bot can observe
 
 The API must let a bot read:
