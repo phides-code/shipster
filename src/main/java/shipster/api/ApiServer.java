@@ -27,12 +27,14 @@ public final class ApiServer {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final Universe universe;
+    private final RegistrationStore store;
     private final AgentTokens tokens;
     private final Javalin http;
 
-    public ApiServer(Universe universe) {
+    public ApiServer(Universe universe, RegistrationStore store) {
         this.universe = universe;
-        this.tokens = new AgentTokens();
+        this.store = store;
+        this.tokens = new AgentTokens(store);
         this.http = Javalin.create(config -> config.showJavalinBanner = false);
         http.get("/health", this::health);
         http.post("/register", this::register);
@@ -55,6 +57,7 @@ public final class ApiServer {
 
     public void stop() {
         http.stop();
+        store.close();
     }
 
     public int port() {
@@ -71,9 +74,9 @@ public final class ApiServer {
             refuse(context, 400, "INVALID_REQUEST", "Registration request could not be read");
             return;
         }
-        Agent agent;
+        AgentTokens.Registration registration;
         try {
-            agent = universe.register(request.get().callsign());
+            registration = tokens.register(universe, request.get().callsign());
         } catch (InvalidCallsignException exception) {
             refuse(
                     context,
@@ -85,9 +88,9 @@ public final class ApiServer {
             refuse(context, 409, "CALLSIGN_TAKEN", "Callsign is already taken");
             return;
         }
-        String token = tokens.issue(agent.callsign());
+        Agent agent = registration.agent();
         context.status(201).json(new RegisterResponse(
-                token,
+                registration.token(),
                 new AgentResponse(agent.callsign(), agent.credits()),
                 shipResponse(agent.ships().getFirst())));
     }

@@ -26,7 +26,7 @@ class SqliteStorageTest {
         Ship ship = Ship.restore(
                 "PHILOSOPHER-1", ShipClass.SMALL, ShipStatus.EXTRACTING, earth, 20);
         try (SqliteStorage storage = new SqliteStorage(database)) {
-            storage.save(Agent.restore("PHILOSOPHER", 750, List.of(ship)));
+            storage.save(Agent.restore("PHILOSOPHER", 750, List.of(ship)), "token-hash");
         }
 
         Universe restored;

@@ -8,17 +8,19 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
+import shipster.api.RegistrationStore;
 import shipster.domain.Agent;
-import shipster.domain.NewAgentStore;
 import shipster.domain.SavedAgentSource;
 import shipster.domain.Ship;
 import shipster.domain.ShipClass;
 import shipster.domain.ShipStatus;
 import shipster.domain.Waypoint;
 
-public final class SqliteStorage implements NewAgentStore, SavedAgentSource, AutoCloseable {
+public final class SqliteStorage implements SavedAgentSource, RegistrationStore {
 
     private final Connection connection;
 
@@ -32,15 +34,30 @@ public final class SqliteStorage implements NewAgentStore, SavedAgentSource, Aut
     }
 
     @Override
-    public void save(Agent agent) {
+    public void save(Agent agent, String tokenHash) {
         try {
             insertAgent(agent);
             for (Ship ship : agent.ships()) {
                 insertShip(agent.callsign(), ship);
             }
+            insertTokenHash(agent.callsign(), tokenHash);
         } catch (SQLException exception) {
             throw new IllegalStateException("Could not save agent " + agent.callsign(), exception);
         }
+    }
+
+    @Override
+    public Map<String, String> callsignsByTokenHash() {
+        Map<String, String> callsigns = new HashMap<>();
+        try (Statement statement = connection.createStatement();
+                ResultSet rows = statement.executeQuery("SELECT token_hash, callsign FROM token")) {
+            while (rows.next()) {
+                callsigns.put(rows.getString("token_hash"), rows.getString("callsign"));
+            }
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Could not load tokens", exception);
+        }
+        return callsigns;
     }
 
     @Override
@@ -84,6 +101,11 @@ public final class SqliteStorage implements NewAgentStore, SavedAgentSource, Aut
                         waypoint TEXT NOT NULL,
                         tank_hydrogen INTEGER NOT NULL
                     )""");
+            statement.execute("""
+                    CREATE TABLE IF NOT EXISTS token (
+                        token_hash TEXT PRIMARY KEY,
+                        callsign TEXT NOT NULL
+                    )""");
         }
     }
 
@@ -106,6 +128,15 @@ public final class SqliteStorage implements NewAgentStore, SavedAgentSource, Aut
             insert.setString(4, ship.status().name());
             insert.setString(5, ship.location().symbol());
             insert.setInt(6, ship.tankHydrogen());
+            insert.executeUpdate();
+        }
+    }
+
+    private void insertTokenHash(String callsign, String tokenHash) throws SQLException {
+        try (PreparedStatement insert = connection.prepareStatement(
+                "INSERT INTO token (token_hash, callsign) VALUES (?, ?)")) {
+            insert.setString(1, tokenHash);
+            insert.setString(2, callsign);
             insert.executeUpdate();
         }
     }
