@@ -9,6 +9,8 @@ import io.javalin.http.Context;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import shipster.domain.Agent;
 import shipster.domain.CallsignTakenException;
 import shipster.domain.Cargo;
@@ -24,6 +26,7 @@ public final class ApiServer {
 
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String AUTHENTICATED_CALLSIGN = "authenticatedCallsign";
+    private static final Logger LOG = LoggerFactory.getLogger(ApiServer.class);
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final Universe universe;
@@ -86,6 +89,10 @@ public final class ApiServer {
             return;
         } catch (CallsignTakenException exception) {
             refuse(context, 409, "CALLSIGN_TAKEN", "Callsign is already taken");
+            return;
+        } catch (StorageException exception) {
+            LOG.error("Registration failed", exception);
+            refuse(context, 500, "INTERNAL_ERROR", "Registration could not be completed");
             return;
         }
         Agent agent = registration.agent();

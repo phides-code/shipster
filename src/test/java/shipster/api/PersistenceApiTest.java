@@ -76,6 +76,33 @@ class PersistenceApiTest {
         assertReadsRegisteredState(original);
     }
 
+    @Test
+    void failedSaveAnswersInternalErrorAndLeavesNoAgent() throws Exception {
+        execute("""
+                CREATE TRIGGER fail_token_insert BEFORE INSERT ON token
+                BEGIN SELECT RAISE(ABORT, 'injected failure'); END""");
+
+        HttpResponse<String> response = client.postRegister("{\"callsign\":\"PHILOSOPHER\"}");
+
+        assertEquals(500, response.statusCode());
+        String contentType = response.headers().firstValue("Content-Type").orElse("");
+        assertEquals("application/json", contentType);
+        JsonNode error = JSON.readTree(response.body()).path("error");
+        assertEquals("INTERNAL_ERROR", error.path("code").asText());
+        assertFalse(error.path("message").asText().isBlank());
+        assertFalse(response.body().contains("injected failure"));
+
+        execute("DROP TRIGGER fail_token_insert");
+        assertReadsRegisteredState(register("PHILOSOPHER"));
+    }
+
+    private void execute(String sql) throws Exception {
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + database);
+                Statement statement = connection.createStatement()) {
+            statement.execute(sql);
+        }
+    }
+
     private static String sha256(String token) throws Exception {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         byte[] hash = digest.digest(token.getBytes(StandardCharsets.UTF_8));

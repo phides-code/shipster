@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import shipster.api.RegistrationStore;
+import shipster.api.StorageException;
 import shipster.domain.Agent;
 import shipster.domain.SavedAgentSource;
 import shipster.domain.Ship;
@@ -44,7 +45,7 @@ public final class SqliteStorage implements SavedAgentSource, RegistrationStore 
                 insertTokenHash(agent.callsign(), tokenHash);
             });
         } catch (SQLException exception) {
-            throw new IllegalStateException("Could not save agent " + agent.callsign(), exception);
+            throw new StorageException("Could not save agent " + agent.callsign(), exception);
         }
     }
 
