@@ -36,6 +36,16 @@ public final class Ship {
                 STARTING_TANK_HYDROGEN);
     }
 
+    /** Rebuilds a ship from saved state. Cargo is not saved yet, so the hold is empty. */
+    public static Ship restore(
+            String symbol,
+            ShipClass shipClass,
+            ShipStatus status,
+            Waypoint location,
+            int tankHydrogen) {
+        return new Ship(symbol, shipClass, status, location, Cargo.empty(), tankHydrogen);
+    }
+
     public String symbol() {
         return symbol;
     }

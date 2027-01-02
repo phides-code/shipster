@@ -21,6 +21,10 @@ public final class Agent {
         return new Agent(callsign, STARTING_CREDITS, List.of(ship));
     }
 
+    public static Agent restore(String callsign, int credits, List<Ship> ships) {
+        return new Agent(callsign, credits, ships);
+    }
+
     public String callsign() {
         return callsign;
     }

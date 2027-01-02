@@ -56,9 +56,9 @@ public final class Universe {
         }
     }
 
-    public static Universe milestoneOne(Collection<Agent> savedAgents) {
+    public static Universe milestoneOne(SavedAgentSource source) {
         Universe universe = milestoneOne();
-        for (Agent agent : savedAgents) {
+        for (Agent agent : source.load(universe::waypoint)) {
             universe.agents.put(agent.callsign(), agent);
         }
         return universe;
@@ -97,6 +97,10 @@ public final class Universe {
             }
         }
         throw new IllegalArgumentException("Unknown waypoint: " + waypointSymbol);
+    }
+
+    private Waypoint waypoint(String symbol) {
+        return system(systemOf(symbol)).waypoint(symbol);
     }
 
     public StarSystem system(String symbol) {

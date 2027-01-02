@@ -16,7 +16,7 @@ class UniversePersistenceTest {
         NewAgentStore store = savedAgents::add;
         Universe.milestoneOne().register("PHILOSOPHER", store);
 
-        Universe restored = Universe.milestoneOne(savedAgents);
+        Universe restored = Universe.milestoneOne(waypoints -> savedAgents);
 
         Agent agent = restored.agent("PHILOSOPHER");
         assertEquals("PHILOSOPHER", agent.callsign());
