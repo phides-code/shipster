@@ -11,7 +11,7 @@ Universe      ->  NewAgentStore        (saves each new agent)
 Universe      ->  SavedAgentSource     (loads saved agents at startup)
 ```
 
-The domain owns these two storage interfaces, and the persistence adapter implements them. `Universe.register` takes a `NewAgentStore` and saves the new agent before accepting it. If saving fails, the agent does not exist. The caller supplies that store for each registration, so the adapter can save the token hash alongside the agent without the domain seeing it. At startup, `Universe` builds its systems and then loads saved agents from a `SavedAgentSource`.
+The domain owns these two storage interfaces. `Universe.register` takes a `NewAgentStore` and saves the new agent before accepting it. If saving fails, the agent does not exist. For each registration, the HTTP adapter supplies `NewAgentStore` as a callback that carries the token hash and asks the persistence adapter to save it alongside the agent, so the domain never sees it. At startup, `Universe` builds its systems and then loads saved agents from a `SavedAgentSource`, which the persistence adapter implements.
 
 The domain does not parse JSON, read tokens, or open a database. It receives already-identified commands: this agent, this ship, this waypoint, this good, this quantity, this time.
 
