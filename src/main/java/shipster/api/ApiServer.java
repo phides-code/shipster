@@ -31,13 +31,13 @@ public final class ApiServer {
 
     private final Universe universe;
     private final RegistrationStore store;
-    private final AgentTokens tokens;
+    private final AgentAccounts accounts;
     private final Javalin http;
 
     public ApiServer(Universe universe, RegistrationStore store) {
         this.universe = universe;
         this.store = store;
-        this.tokens = new AgentTokens(store);
+        this.accounts = new AgentAccounts(universe, store);
         this.http = Javalin.create(config -> config.showJavalinBanner = false);
         http.get("/health", this::health);
         http.post("/register", this::register);
@@ -77,9 +77,9 @@ public final class ApiServer {
             refuse(context, 400, "INVALID_REQUEST", "Registration request could not be read");
             return;
         }
-        AgentTokens.Registration registration;
+        AgentAccounts.Registration registration;
         try {
-            registration = tokens.register(universe, request.get().callsign());
+            registration = accounts.register(request.get().callsign());
         } catch (InvalidCallsignException exception) {
             refuse(
                     context,
@@ -133,7 +133,7 @@ public final class ApiServer {
         if (authorization == null || !startsWithBearerScheme(authorization)) {
             return null;
         }
-        return tokens.callsign(authorization.substring(BEARER_PREFIX.length()));
+        return accounts.callsign(authorization.substring(BEARER_PREFIX.length()));
     }
 
     private static boolean startsWithBearerScheme(String authorization) {

@@ -10,21 +10,24 @@ import java.util.concurrent.ConcurrentHashMap;
 import shipster.domain.Agent;
 import shipster.domain.Universe;
 
-final class AgentTokens {
+/** Registers agents with their tokens and identifies the agent a token belongs to. */
+final class AgentAccounts {
 
     private static final int TOKEN_BYTES = 32;
 
     private final SecureRandom random = new SecureRandom();
+    private final Universe universe;
     private final RegistrationStore store;
     private final Map<String, String> callsignsByTokenHash;
 
-    AgentTokens(RegistrationStore store) {
+    AgentAccounts(Universe universe, RegistrationStore store) {
+        this.universe = universe;
         this.store = store;
         this.callsignsByTokenHash = new ConcurrentHashMap<>(store.callsignsByTokenHash());
     }
 
     /** Registers an agent and saves it with a new token. The token works only once saved. */
-    Registration register(Universe universe, String callsign) {
+    Registration register(String callsign) {
         String token = newToken();
         String tokenHash = hash(token);
         Agent agent = universe.register(callsign, newAgent -> store.save(newAgent, tokenHash));
