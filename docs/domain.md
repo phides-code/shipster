@@ -7,8 +7,11 @@ Milestone 1. This sketch names the objects that keep [rules.md](rules.md). The H
 ```text
 HTTP adapter  ->  Universe operations  ->  domain objects
 Scheduler     ->  Universe.advance(now)
-Persistence   <-  Universe snapshot
+Universe      ->  NewAgentStore        (saves each new agent)
+Universe      ->  SavedAgentSource     (loads saved agents at startup)
 ```
+
+The domain owns these two storage interfaces, and the persistence adapter implements them. `Universe.register` takes a `NewAgentStore` and saves the new agent before accepting it. If saving fails, the agent does not exist. The caller supplies that store for each registration, so the adapter can save the token hash alongside the agent without the domain seeing it. At startup, `Universe` builds its systems and then loads saved agents from a `SavedAgentSource`.
 
 The domain does not parse JSON, read tokens, or open a database. It receives already-identified commands: this agent, this ship, this waypoint, this good, this quantity, this time.
 
@@ -112,7 +115,7 @@ These are the domain use cases the API will call.
 
 | API | Domain operation |
 | --- | --- |
-| `POST /register` | `Universe.register(callsign)` |
+| `POST /register` | `Universe.register(callsign, store)` |
 | `GET /systems...` | `Universe` lookups |
 | `GET /my/agent`, `GET /my/ships` | Agent and ship lookups |
 | `POST .../navigate` | `Universe.navigate(agent, ship, waypoint, now)` |
