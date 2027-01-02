@@ -1,6 +1,7 @@
 package shipster.domain;
 
 import java.util.Optional;
+import java.util.OptionalInt;
 
 public final class Waypoint {
 
@@ -28,11 +29,11 @@ public final class Waypoint {
         return coordinates;
     }
 
-    public int population() {
+    public OptionalInt population() {
         return switch (type) {
-            case PLANET -> 10_000;
-            case STATION -> 1_000;
-            case ASTEROID_FIELD, JUMP_GATE -> 0;
+            case PLANET -> OptionalInt.of(10_000);
+            case STATION -> OptionalInt.of(1_000);
+            case ASTEROID_FIELD, JUMP_GATE -> OptionalInt.empty();
         };
     }
 

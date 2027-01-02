@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.OptionalInt;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -79,7 +80,7 @@ class UniverseMapTest {
         Waypoint earth = universe.system("SOL").waypoint("EARTH");
 
         assertEquals(WaypointType.PLANET, earth.type());
-        assertEquals(10_000, earth.population());
+        assertEquals(OptionalInt.of(10_000), earth.population());
         assertTrue(earth.mineable());
         assertFalse(earth.hasMarket());
         assertFalse(earth.jumpGate());
@@ -90,7 +91,7 @@ class UniverseMapTest {
         Waypoint station = universe.system("SOL").waypoint("SOL-STATION");
 
         assertEquals(WaypointType.STATION, station.type());
-        assertEquals(1_000, station.population());
+        assertEquals(OptionalInt.of(1_000), station.population());
         assertTrue(station.hasMarket());
         assertFalse(station.mineable());
     }
@@ -102,7 +103,7 @@ class UniverseMapTest {
         assertEquals(WaypointType.ASTEROID_FIELD, belt.type());
         assertTrue(belt.mineable());
         assertFalse(belt.hasMarket());
-        assertEquals(0, belt.population());
+        assertEquals(OptionalInt.empty(), belt.population());
     }
 
     @Test

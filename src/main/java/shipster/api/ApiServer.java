@@ -8,6 +8,7 @@ import io.javalin.Javalin;
 import io.javalin.http.Context;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import shipster.domain.Agent;
 import shipster.domain.CallsignTakenException;
 import shipster.domain.Cargo;
@@ -203,10 +204,8 @@ public final class ApiServer {
     }
 
     private static Integer populationResponse(Waypoint waypoint) {
-        return switch (waypoint.type()) {
-            case PLANET, STATION -> waypoint.population();
-            case ASTEROID_FIELD, JUMP_GATE -> null;
-        };
+        OptionalInt population = waypoint.population();
+        return population.isPresent() ? population.getAsInt() : null;
     }
 
     private static MineSiteResponse mineSiteResponse(MineSite site) {
