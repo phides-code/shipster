@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.http.HttpResponse;
 import java.util.HashSet;
 import java.util.Set;
@@ -84,10 +85,22 @@ class SystemsApiTest {
         JsonNode waypoints = JSON.readTree(response.body());
         assertTrue(waypoints.isArray());
         assertEquals(4, waypoints.size());
-        assertWaypoint(waypoints, "SOL-GATE", "JUMP_GATE", 0, 0, 0);
-        assertWaypoint(waypoints, "SOL-STATION", "STATION", 2, 0, 0);
-        assertWaypoint(waypoints, "EARTH", "PLANET", 0, 2, 0);
-        assertWaypoint(waypoints, "SOL-BELT", "ASTEROID_FIELD", 2, 2, 0);
+
+        JsonNode gate = findWaypoint(waypoints, "SOL-GATE");
+        assertWaypointDetails(gate, "SOL-GATE", "JUMP_GATE", 0, 0, 0);
+        assertOnlyCapability(gate, "jumpGate");
+
+        JsonNode station = findWaypoint(waypoints, "SOL-STATION");
+        assertWaypointDetails(station, "SOL-STATION", "STATION", 2, 0, 0);
+        assertOnlyCapability(station, "market");
+
+        JsonNode earth = findWaypoint(waypoints, "EARTH");
+        assertWaypointDetails(earth, "EARTH", "PLANET", 0, 2, 0);
+        assertOnlyCapability(earth, "mineable");
+
+        JsonNode belt = findWaypoint(waypoints, "SOL-BELT");
+        assertWaypointDetails(belt, "SOL-BELT", "ASTEROID_FIELD", 2, 2, 0);
+        assertOnlyCapability(belt, "mineable");
     }
 
     @Test
@@ -101,7 +114,7 @@ class SystemsApiTest {
         JsonNode station = JSON.readTree(response.body());
         assertWaypointDetails(station, "SOL-STATION", "STATION", 2, 0, 0);
         assertEquals(1_000, station.path("population").asInt());
-        assertCapabilities(station, false, true, false);
+        assertOnlyCapability(station, "market");
     }
 
     @Test
@@ -114,7 +127,7 @@ class SystemsApiTest {
         JsonNode earth = JSON.readTree(response.body());
         assertWaypointDetails(earth, "EARTH", "PLANET", 0, 2, 0);
         assertEquals(10_000, earth.path("population").asInt());
-        assertCapabilities(earth, true, false, false);
+        assertOnlyCapability(earth, "mineable");
     }
 
     @Test
@@ -140,6 +153,20 @@ class SystemsApiTest {
         assertTrue(station.path("mineSite").isNull());
     }
 
+    @Test
+    void earthReportsHydrogenAndFoodStock() throws Exception {
+        String token = client.register("PHILOSOPHER");
+
+        HttpResponse<String> response = client.get("/systems/SOL/waypoints/EARTH", "Bearer " + token);
+
+        assertEquals(200, response.statusCode());
+        JsonNode mineSite = JSON.readTree(response.body()).path("mineSite");
+        assertTrue(mineSite.isObject());
+        assertStock(mineSite, "HYDROGEN", 200, 200);
+        assertStock(mineSite, "FOOD", 200, 200);
+        assertEquals(2, mineSite.path("stocks").size());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"SOL-BELT", "SOL-GATE"})
     void unpopulatedWaypointReportsNullPopulation(String waypoint) throws Exception {
@@ -160,19 +187,25 @@ class SystemsApiTest {
         assertNotFound(client.get("/systems/PROXIMA/waypoints/EARTH", "Bearer " + token));
     }
 
-    @Test
-    void unknownSystemIsNotFound() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "/systems/NOPE",
+            "/systems/NOPE/waypoints",
+            "/systems/NOPE/waypoints/EARTH"
+    })
+    void unknownSystemIsNotFound(String path) throws Exception {
         String token = client.register("PHILOSOPHER");
 
-        HttpResponse<String> response = client.get("/systems/NOPE", "Bearer " + token);
+        HttpResponse<String> response = client.get(path, "Bearer " + token);
 
         assertNotFound(response);
     }
 
     @ParameterizedTest
     @MethodSource("mapReads")
-    void missingTokenIsRefused(String path) throws Exception {
+    void missingOrUnknownTokenIsRefused(String path) throws Exception {
         assertUnauthorized(client.get(path));
+        assertUnauthorized(client.get(path, "Bearer not-a-real-token"));
     }
 
     static Stream<String> mapReads() {
@@ -222,23 +255,13 @@ class SystemsApiTest {
         assertEquals(expected, coordinate.asDouble());
     }
 
-    private static void assertWaypoint(
-            JsonNode waypoints, String symbol, String type, double x, double y, double z) {
-        assertWaypointDetails(findWaypoint(waypoints, symbol), symbol, type, x, y, z);
-    }
-
-    private static void assertCapabilities(
-            JsonNode waypoint, boolean mineable, boolean market, boolean jumpGate) {
-        JsonNode capabilities = waypoint.path("capabilities");
-        assertCapability(mineable, capabilities.path("mineable"));
-        assertCapability(market, capabilities.path("market"));
-        assertCapability(jumpGate, capabilities.path("jumpGate"));
-    }
-
-    private static void assertCapability(boolean expected, JsonNode capability) {
-        // asBoolean() reads a missing field as false, which would hide a missing capability.
-        assertTrue(capability.isBoolean(), "Capability is not a boolean: " + capability);
-        assertEquals(expected, capability.asBoolean());
+    private static void assertOnlyCapability(JsonNode waypoint, String expected) {
+        ObjectNode expectedCapabilities = JSON.createObjectNode()
+                .put("mineable", false)
+                .put("market", false)
+                .put("jumpGate", false)
+                .put(expected, true);
+        assertEquals(expectedCapabilities, waypoint.path("capabilities"));
     }
 
     private static void assertStock(JsonNode mineSite, String good, int current, int max) {
