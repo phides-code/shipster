@@ -26,6 +26,10 @@ public final class Universe {
     }
 
     public Agent register(String callsign) {
+        return register(callsign, NewAgentStore.NONE);
+    }
+
+    public Agent register(String callsign, NewAgentStore store) {
         if (callsign == null || !CALLSIGN.matcher(callsign).matches()) {
             throw new InvalidCallsignException(callsign);
         }
@@ -36,6 +40,7 @@ public final class Universe {
             Waypoint station = system(STARTING_SYSTEM).waypoint(STARTING_STATION);
             Ship ship = Ship.starter(callsign, station);
             Agent agent = Agent.starter(callsign, ship);
+            store.save(agent);
             agents.put(callsign, agent);
             return agent;
         }
@@ -49,6 +54,14 @@ public final class Universe {
             }
             return agent;
         }
+    }
+
+    public static Universe milestoneOne(Collection<Agent> savedAgents) {
+        Universe universe = milestoneOne();
+        for (Agent agent : savedAgents) {
+            universe.agents.put(agent.callsign(), agent);
+        }
+        return universe;
     }
 
     public static Universe milestoneOne() {
